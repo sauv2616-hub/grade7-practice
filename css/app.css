@@ -183,3 +183,15 @@ table.grid tr:hover td { background: #fafcff; }
 @media (max-width: 600px) { .arena-cols { grid-template-columns: 1fr; } }
 .arena-list { margin: 0; padding-left: 20px; line-height: 1.6; }
 .modal.wide { max-width: 920px; width: 96vw; }
+
+/* Calculator (only on questions that need one) */
+.calc-btn { margin-left: auto; }
+.calc { margin-top: 10px; max-width: 290px; border: 1px solid #d9e0ee; border-radius: 14px; padding: 12px; background: #f8faff; }
+.calc-expr { min-height: 1.2em; font-size: .9rem; color: #5a6478; text-align: right; overflow-wrap: anywhere; }
+.calc-result { font-size: 1.6rem; font-weight: 700; text-align: right; margin: 2px 0 8px; overflow-wrap: anywhere; }
+.calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.calc-key { min-height: 44px; border-radius: 10px; border: 1px solid #d9e0ee; background: #fff; font-size: 1.1rem; cursor: pointer; }
+.calc-key.op { background: #eef3ff; color: #2f5fbf; font-weight: 700; }
+.calc-key.fn { background: #fff4ea; color: #a85a12; }
+.calc-key.eq { grid-column: span 4; background: #3d6fd6; color: #fff; font-weight: 700; border-color: #3d6fd6; }
+.calc-key:focus-visible { outline: 3px solid #9bb8f5; outline-offset: 1px; }
