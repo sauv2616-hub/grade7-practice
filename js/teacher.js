@@ -100,7 +100,7 @@ function showSetup() {
 
 function showMain() {
   setTop(true);
-  const tabs = [["dashboard", "Dashboard"], ["students", "Students"], ["marking", "Marking"], ["review", "Question review"], ["settings", "Settings & export"]];
+  const tabs = [["dashboard", "Dashboard"], ["students", "Students"], ["review", "Question review"], ["settings", "Settings & export"]];
   const bar = el("div", { class: "tabs", role: "tablist" }, ...tabs.map(([k, l]) => el("button", { type: "button", role: "tab", "aria-selected": String(k === tab), onclick: () => { tab = k; showMain(); } }, l)));
   const body = el("div");
   clear(app).append(bar, body);
@@ -213,12 +213,17 @@ async function viewStudents(root) {
   async function loadList() {
     let rows;
     try { rows = await call("teacher", { action: "list_students" }); } catch (e) { clear(listBox).append(el("p", { class: "error" }, errText(e))); return; }
-    const t = el("table", { class: "grid" }, el("tr", {}, ...["ID", "Class", "Status", "Actions"].map((h) => el("th", {}, h))));
+    const t = el("table", { class: "grid" }, el("tr", {}, ...["ID", "Class", "Status", "Arena", "Actions"].map((h) => el("th", {}, h))));
     for (const s of rows) {
       const moveSel = el("select", { "aria-label": `Move student ${s.number} to class` }, ...["7A", "7B", "7C", "7D"].map((c) => el("option", { value: c, selected: c === s.class_code }, c)));
       moveSel.onchange = async () => { await act({ action: "move_class", student_id: s.id, class_code: moveSel.value }); };
       const act = async (body, after) => { try { const r = await call("teacher", body); after?.(r); loadList(); } catch (e) { alert(errText(e)); } };
+      const arenaOpen = s.arena?.status === "open";
       const actions = el("div", { class: "row" },
+        s.arena ? el("button", { class: "btn small ghost", type: "button", onclick: () => showArenaResults(s.id) }, "Arena results") : null,
+        arenaOpen
+          ? el("button", { class: "btn small ghost", type: "button", onclick: () => confirmBox(`Cancel the open Arena for student ${s.number}? Starting points already set stay as they are.`, "Cancel Arena", () => act({ action: "arena_cancel", student_id: s.id })) }, "Cancel Arena")
+          : el("button", { class: "btn small ghost", type: "button", onclick: () => act({ action: "arena_assign", student_ids: [s.id] }) }, "Assign Arena"),
         el("button", { class: "btn small ghost", type: "button", onclick: () => confirmBox(`Reset the PIN for student ${s.number}? The old PIN stops working and they are signed out.`, "Reset PIN", () => act({ action: "reset_pin", student_id: s.id }, (r) => showPin(s.number, r.pin, "New PIN"))) }, "Reset PIN"),
         s.locked ? el("button", { class: "btn small orange", type: "button", onclick: () => act({ action: "unlock", student_id: s.id }) }, "Unlock") : null,
         moveSel,
@@ -228,12 +233,54 @@ async function viewStudents(root) {
         s.is_test ? el("button", { class: "btn small danger", type: "button", onclick: () => typedConfirm(`Delete test account ${s.number} completely? This frees the ID and can't be undone.`, "DELETE", () => act({ action: "delete_test_student", student_id: s.id, confirm: "DELETE" })) }, "Delete") : null);
       t.append(el("tr", {}, el("td", {}, String(s.number)), el("td", {}, s.class_code),
         el("td", {}, s.active ? el("span", { class: "pill ok" }, "active") : el("span", { class: "pill" }, "deactivated"), s.locked ? el("span", { class: "pill bad", style: "margin-left:4px" }, "locked") : null, s.is_test ? el("span", { class: "pill warn", style: "margin-left:4px" }, "test") : null),
+        el("td", {}, arenaCell(s.arena)),
         el("td", {}, actions)));
     }
-    clear(listBox).append(el("h2", {}, `Students (${rows.length})`), rows.length ? el("div", { class: "tbl-wrap" }, t) : el("p", { class: "muted" }, "No students yet."),
+    const arenaCls = el("select", { class: "text", style: "max-width:110px", "aria-label": "Class for the Arena" }, ...["7A", "7B", "7C", "7D"].map((c) => el("option", { value: c }, c)));
+    const arenaMsg = el("span", { class: "small muted", role: "status" });
+    const arenaRow = el("div", { class: "row", style: "margin:4px 0 12px" },
+      el("span", { class: "small" }, "Assign the Arena to a whole class:"), arenaCls,
+      el("button", { class: "btn small", type: "button", onclick: async () => {
+        try {
+          const r = await call("teacher", { action: "arena_assign", class_code: arenaCls.value });
+          arenaMsg.textContent = `Assigned to ${r.assigned} student${r.assigned === 1 ? "" : "s"}${r.already ? ` (${r.already} already had one open)` : ""}.`;
+          setTimeout(loadList, 1200);
+        } catch (e) { arenaMsg.textContent = errText(e); }
+      } }, "Assign Arena"), arenaMsg);
+    clear(listBox).append(el("h2", {}, `Students (${rows.length})`), arenaRow, rows.length ? el("div", { class: "tbl-wrap" }, t) : el("p", { class: "muted" }, "No students yet."),
       el("div", { class: "row", style: "margin-top:12px" }, el("button", { class: "btn small danger", type: "button", onclick: () => typedConfirm("Clear practice data for ALL test accounts? Real students are not affected. This can't be undone.", "CLEAR", async () => { try { await call("teacher", { action: "clear_practice", all_test: true, confirm: "CLEAR" }); loadList(); } catch (e) { alert(errText(e)); } }) }, "Clear practice data for all test accounts")));
   }
   loadList();
+}
+
+function arenaCell(a) {
+  if (!a) return el("span", { class: "small muted" }, "not yet");
+  if (a.status === "done") return el("span", { class: "pill ok" }, "done");
+  return el("span", { class: "pill warn" }, a.done ? `in progress ${a.done}/${a.total}` : "waiting");
+}
+
+/** What the Arena found for one student. Teachers see the grade level found for each skill. */
+async function showArenaResults(studentId) {
+  let d;
+  try { d = await call("teacher", { action: "arena_results", student_id: studentId }); } catch (e) { alert(errText(e)); return; }
+  const body = el("div", { class: "stack" });
+  if (!d.runs.length) body.append(el("p", { class: "muted" }, "No Arena yet."));
+  d.runs.forEach((r, i) => {
+    const when = r.finished_at ? `finished ${new Date(r.finished_at).toLocaleDateString()}` : r.started_at ? `in progress (${r.done} of ${r.total} skills)` : "not started";
+    const t = el("table", { class: "grid" }, el("tr", {}, ...["Skill", "Strand", "Level found", "Right", ""].map((h) => el("th", {}, h))));
+    for (const k of r.skills) {
+      t.append(el("tr", {},
+        el("td", {}, k.title), el("td", { class: "small" }, k.strand.replace(/^[A-Z]\d?\.\s*/, "")),
+        el("td", {}, k.found ?? (k.done ? "—" : "not tested yet")),
+        el("td", {}, k.asked ? `${k.right} of ${k.asked}` : "", k.not_yet ? el("div", { class: "small muted" }, `${k.not_yet} not learned yet`) : null),
+        el("td", {}, k.strong === true ? el("span", { class: "pill ok" }, "strong") : k.strong === false ? el("span", { class: "pill warn" }, "work on") : "")));
+    }
+    body.append(el("details", { open: i === 0 },
+      el("summary", {}, `${r.reason === "teacher" ? "Assigned by a teacher" : "First sign-in"}, ${when}`),
+      el("p", { class: "small muted" }, "Strongest first. “Level found” is the highest step answered right; that skill's practice starts there. Skills not in the Arena start at Grade 7 easy."),
+      el("div", { class: "tbl-wrap" }, t)));
+  });
+  modal(`Arena results: student ${d.number} (${d.class_code})`, body).querySelector(".modal")?.classList.add("wide");
 }
 
 function showPin(number, pin, title) {

@@ -1,4 +1,4 @@
-// Student screens: sign in, home, practice. Students never see a grade, level, score, percent, rank or count.
+// Student screens: sign in, home, the Arena, practice. Students never see a grade, level, score, percent, rank or count.
 import { activity, ApiError, call, currentSession, setSignedOutHandler, signOut, storeSession } from "./api.js";
 import { announce, clear, el } from "./dom.js";
 import { mountWidget } from "./widgets/index.js";
@@ -70,6 +70,7 @@ function showSignIn(note) {
 
 let homeData = null;
 let subjectView = null;
+let arenaIntroShown = false;
 
 async function showHome(subject) {
   setTop(true);
@@ -82,6 +83,8 @@ async function showHome(subject) {
     clear(app).append(el("p", { class: "error" }, friendlyError(e)), el("button", { class: "btn", onclick: () => showHome(subject) }, "Try again"));
     return;
   }
+  // First sign-in (or a new one from the teacher): go straight to the Arena intro, once per visit.
+  if (!subject && homeData.arena?.open && !homeData.arena.open.started && !arenaIntroShown) { arenaIntroShown = true; showArenaIntro(); return; }
   renderHome();
 }
 
@@ -90,6 +93,8 @@ function renderHome() {
   const root = el("div", { class: "stack" });
   if (!subjectView) {
     root.append(el("h1", {}, "Welcome back!"));
+    if (d.arena?.open) root.append(arenaCard(d.arena.open));
+    if (d.arena?.results && d.arena.new_results) root.append(arenaResultsCard(d.arena.results, true));
     for (const f of d.feedback) root.append(feedbackCard(f));
     root.append(
       el("div", { class: "goal" },
@@ -102,6 +107,9 @@ function renderHome() {
         el("button", { class: "big-btn math", type: "button", onclick: () => { subjectView = "math"; renderHome(); } }, el("span", { class: "icon", "aria-hidden": "true" }, "➗"), "Math"),
         el("button", { class: "big-btn lang", type: "button", onclick: () => { subjectView = "language"; renderHome(); } }, el("span", { class: "icon", "aria-hidden": "true" }, "✏️"), "Language"),
       ),
+      d.arena?.results && !d.arena.new_results && !d.arena.open
+        ? el("p", { class: "small", style: "text-align:center" }, el("a", { href: "#", onclick: (e) => { e.preventDefault(); showArenaResults(d.arena.results); } }, "See my Arena results"))
+        : null,
     );
   } else {
     root.append(
@@ -274,6 +282,118 @@ function roundDone() {
     el("div", { class: "row", style: "justify-content:center" },
       el("button", { class: "btn green", type: "button", onclick: () => startRound(round.opts.mode === "skill" ? round.opts : { mode: "keep" }) }, "Keep practising"),
       el("button", { class: "btn ghost", type: "button", onclick: () => showHome() }, "Home"))));
+}
+
+// ------------------------------------------------------------------ the Arena (placement check)
+// No hints and no right/wrong while it runs. At the end the student sees two plain lists, never a level.
+
+function arenaCard(a) {
+  return el("div", { class: "card arena-card stack" },
+    el("div", { class: "row" }, el("span", { class: "arena-icon", "aria-hidden": "true" }, "🎯"), el("h2", { style: "margin:0" }, "The Arena")),
+    el("p", { style: "margin:0" }, a.from_teacher ? "Your teacher would like you to do the Arena." : "A quick check to find the best place for you to start."),
+    a.started ? el("div", { class: "progress", role: "img", "aria-label": "How far through the Arena" }, el("span", { style: `width:${Math.max(4, Math.round((a.done / a.total) * 100))}%` })) : null,
+    el("button", { class: "btn", type: "button", onclick: () => (a.started ? arenaQuestion() : showArenaIntro()) }, a.started ? "Keep going" : "Start the Arena"),
+  );
+}
+
+function showArenaIntro() {
+  setTop(true);
+  clear(app).append(el("div", { class: "card stack arena-intro", style: "max-width:560px;margin:20px auto" },
+    el("div", { class: "arena-icon big", "aria-hidden": "true" }, "🎯"),
+    el("h1", { style: "margin:0" }, "Welcome to the Arena"),
+    el("p", {}, "You'll answer questions from different math and language skills. This helps the site find the right place for you to start practising."),
+    el("ul", {},
+      el("li", {}, "There are no hints, and you won't see if each answer is right. Just do your best."),
+      el("li", {}, "Some questions may be hard. If you haven't learned something yet, choose “I haven't learned this yet”. That's OK!"),
+      el("li", {}, "It takes about one class period. You can stop and come back later: your place is saved.")),
+    el("div", { class: "row" },
+      el("button", { class: "btn green", type: "button", onclick: () => arenaQuestion() }, "Start"),
+      el("button", { class: "btn ghost", type: "button", onclick: () => renderHomeOrLoad() }, "Later")),
+  ));
+}
+
+function renderHomeOrLoad() { if (homeData) renderHome(); else showHome(); }
+
+async function arenaQuestion(prefetched) {
+  setTop(true);
+  let q = prefetched;
+  if (!q) {
+    clear(app).append(el("p", { class: "muted" }, "Getting your next question ready…"));
+    try { q = await call("practice", { action: "arena_next" }); } catch (e) {
+      if (e.code === "signed_out") return;
+      clear(app).append(el("p", { class: "error" }, e.code === "no_arena" ? "There's no Arena waiting for you right now." : friendlyError(e)), el("button", { class: "btn", onclick: () => showHome() }, "Home"));
+      return;
+    }
+  }
+  if (q.done) return showArenaResults(q.results, true);
+  renderArenaQuestion(q);
+}
+
+function renderArenaQuestion(q) {
+  const started = Date.now();
+  const pct = Math.max(3, Math.round((q.progress.done / q.progress.total) * 100));
+  const progress = el("div", { class: "progress", role: "img", "aria-label": "How far through the Arena" }, el("span", { style: `width:${pct}%` }));
+  const prompt = el("div", { class: "prompt" }); prompt.innerHTML = q.prompt;
+  const diagram = el("div", { class: "diagram" }); if (q.svg) diagram.innerHTML = q.svg;
+  const area = el("div", { class: "answer-area" });
+  const fb = el("div", { "aria-live": "polite" });
+  const submitBtn = el("button", { class: "btn", type: "button" }, "Submit");
+  const notYetBtn = el("button", { class: "btn ghost", type: "button" }, "I haven't learned this yet");
+  const card = el("div", { class: "card qcard" },
+    el("div", { class: "row small muted", style: "margin-bottom:6px" }, el("span", {}, "🎯 The Arena"), el("span", { class: "spacer" }), el("span", {}, q.skill_title)),
+    prompt, q.svg ? diagram : null, area, el("div", { class: "actions" }, submitBtn, notYetBtn), fb);
+  clear(app).append(el("div", { class: "stack" }, progress, card));
+  let busy = false;
+  const widget = mountWidget(area, q.widget, { onEnter: () => send(false) });
+  setTimeout(() => widget.focus?.(), 50);
+
+  async function send(skip) {
+    if (busy) return;
+    const resp = skip ? null : widget.get();
+    if (!skip && (resp === null || resp === undefined)) { clear(fb).append(el("div", { class: "fb info" }, "Enter an answer first, or choose “I haven't learned this yet”.")); return; }
+    busy = true; submitBtn.disabled = true; notYetBtn.disabled = true;
+    try {
+      const r = await call("practice", { action: "arena_answer", instance_id: q.instance_id, time_ms: Date.now() - started, ...(skip ? { skip: true } : { response: resp }) });
+      if (r.unreadable) { clear(fb).append(el("div", { class: "fb info" }, r.message)); return; }
+      widget.lock();
+      announce("Answer saved.");
+      await arenaQuestion(r);
+    } catch (e) {
+      if (e.code === "signed_out") return;
+      if (e.code === "arena_closed") { showHome(); return; }
+      clear(fb).append(el("div", { class: "fb info" }, friendlyError(e)));
+    } finally { busy = false; submitBtn.disabled = false; notYetBtn.disabled = false; }
+  }
+  submitBtn.addEventListener("click", () => send(false));
+  notYetBtn.addEventListener("click", () => send(true));
+}
+
+function skillList(items, empty) {
+  if (!items.length) return el("p", { class: "muted small", style: "margin:0" }, empty);
+  return el("ul", { class: "arena-list" }, ...items.map((x) => el("li", {}, x.title)));
+}
+
+function arenaResultsCard(res, isNew) {
+  const card = el("div", { class: "card stack arena-results" },
+    el("h2", { style: "margin:0" }, isNew ? "🎯 Your Arena results" : "🎯 Arena results"),
+    el("div", { class: "arena-cols" },
+      el("div", { class: "stack" }, el("h3", { style: "margin:0" }, "💪 Skills you're strong in"), skillList(res.strong, "Keep practising: these will grow!")),
+      el("div", { class: "stack" }, el("h3", { style: "margin:0" }, "🌱 Skills to work on"), skillList(res.work_on, "Nothing here right now. Great work!"))),
+  );
+  if (isNew) card.append(el("button", { class: "btn small ghost", type: "button", onclick: async () => { card.remove(); try { await call("practice", { action: "arena_seen" }); homeData.arena.new_results = false; } catch { /* shown again next time */ } } }, "OK"));
+  return card;
+}
+
+function showArenaResults(res, justFinished) {
+  setTop(true);
+  const root = el("div", { class: "stack", style: "max-width:720px;margin:0 auto" });
+  if (justFinished) root.append(el("div", { class: "card round-done stack" }, el("div", { class: "icon", "aria-hidden": "true" }, "🎉"), el("h1", { style: "margin:0" }, "You finished the Arena!"), el("p", { style: "margin:0" }, "Your practice now starts in the right place for each skill.")));
+  root.append(arenaResultsCard(res, false),
+    el("div", { class: "row", style: "justify-content:center" },
+      el("button", { class: "btn green", type: "button", onclick: () => startRound({ mode: "keep" }) }, "Start practising"),
+      el("button", { class: "btn ghost", type: "button", onclick: () => showHome() }, "Home")));
+  clear(app).append(root);
+  if (justFinished) call("practice", { action: "arena_seen" }).catch(() => { /* shown again on home */ });
 }
 
 // ------------------------------------------------------------------ start
