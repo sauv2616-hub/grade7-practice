@@ -76,9 +76,9 @@ function showSetup() {
   const err = el("p", { class: "error", role: "alert" });
   const form = el("form", { class: "card stack", style: "max-width:480px;margin:30px auto" },
     el("h1", {}, "Set up your teacher account"),
-    el("p", { class: "small muted" }, "Use the email address on the teacher list and the setup code you were given. You choose your own password; nobody else sees it."),
+    el("p", { class: "small muted" }, "Use your own email address and the teacher code you were given. You choose your own password; nobody else sees it."),
     el("div", {}, el("label", { class: "field", for: "se" }, "Email"), email),
-    el("div", {}, el("label", { class: "field", for: "sc" }, "Setup code"), code),
+    el("div", {}, el("label", { class: "field", for: "sc" }, "Teacher code"), code),
     el("div", {}, el("label", { class: "field", for: "sp" }, "New password (at least 10 characters)"), pw),
     el("div", {}, el("label", { class: "field", for: "sp2" }, "Type the password again"), pw2),
     err, el("button", { class: "btn", type: "submit" }, "Create my account"),
@@ -420,7 +420,16 @@ async function viewSettings(root) {
     el("p", { class: "small muted" }, "The CSV has: ID, class, hours, questions, accuracy, estimates, strongest and weakest skills, last active. It opens in Excel and Google Sheets. Match IDs to names in your own spreadsheet."),
     el("div", { class: "row" }, period, el("button", { class: "btn", type: "button", onclick: async () => { const r = await call("teacher", { action: "export_csv", period: period.value }); download(r.filename, r.csv, "text/csv;charset=utf-8"); } }, "Download CSV"),
       el("button", { class: "btn ghost", type: "button", onclick: async () => { const r = await call("teacher", { action: "backup" }); download(r.filename, r.json, "application/json"); } }, "Download full backup (JSON)")));
-  root.append(goals, enc, exp);
+  const codeCard = el("div", { class: "card stack", style: "margin-top:12px" }, el("h2", {}, "Teacher code"),
+    el("p", { class: "small muted" }, "Anyone with the teacher code can make a teacher account (on the sign-in page: Set up your teacher account). Share it only with teachers. If it gets out, make a new one: the old code stops working at once, and existing teacher accounts keep working."),
+    el("button", { class: "btn small ghost", type: "button", onclick: () => confirmBox("Make a new teacher code? The current code stops working right away.", "Make a new code", async () => {
+      try {
+        const r = await call("teacher", { action: "setup_code_new", confirm: "NEW" });
+        modal("New teacher code", el("div", { class: "stack" }, el("div", { class: "pinbox", "aria-label": `Code ${r.code.split("").join(" ")}` }, r.code),
+          el("p", { class: "notice" }, "Write this down or save it in a password manager now. It is stored scrambled and can't be shown again. Capitals, lowercase and dashes all work when typing it.")));
+      } catch (e) { alert(errText(e)); }
+    }) }, "Make a new teacher code"));
+  root.append(goals, enc, exp, codeCard);
 }
 
 // ------------------------------------------------------------------ start
