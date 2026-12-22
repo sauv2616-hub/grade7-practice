@@ -2,6 +2,7 @@
 import { activity, ApiError, call, currentSession, setSignedOutHandler, signOut, storeSession } from "./api.js";
 import { announce, clear, el } from "./dom.js";
 import { mountWidget } from "./widgets/index.js";
+import { calculatorTool } from "./calculator.js";
 
 const app = document.getElementById("app");
 const topbar = document.getElementById("topbar");
@@ -188,9 +189,10 @@ function renderQuestion(q) {
   const checkBtn = el("button", { class: "btn", type: "button" }, "Check");
   const hintBtn = el("button", { class: "btn ghost", type: "button" }, "Hint");
   const nextBtn = el("button", { class: "btn green hidden", type: "button" }, round.done + 1 >= round.total ? "Finish" : "Next question");
-  const actions = el("div", { class: "actions" }, checkBtn, hintBtn, nextBtn);
+  const tool = q.calculator ? calculatorTool() : null;
+  const actions = el("div", { class: "actions" }, checkBtn, hintBtn, nextBtn, tool ? tool.button : null);
   const card = el("div", { class: "card qcard" },
-    el("div", { class: "muted small", style: "margin-bottom:6px" }, q.skill_title), prompt, q.svg ? diagram : null, area, actions, fb);
+    el("div", { class: "muted small", style: "margin-bottom:6px" }, q.skill_title), prompt, q.svg ? diagram : null, area, actions, tool ? tool.panel : null, fb);
   clear(app).append(el("div", { class: "stack" }, progress, card));
 
   let busy = false;
@@ -339,9 +341,10 @@ function renderArenaQuestion(q) {
   const fb = el("div", { "aria-live": "polite" });
   const submitBtn = el("button", { class: "btn", type: "button" }, "Submit");
   const notYetBtn = el("button", { class: "btn ghost", type: "button" }, "I haven't learned this yet");
+  const arenaTool = q.calculator ? calculatorTool() : null;
   const card = el("div", { class: "card qcard" },
     el("div", { class: "row small muted", style: "margin-bottom:6px" }, el("span", {}, "🎯 The Arena"), el("span", { class: "spacer" }), el("span", {}, q.skill_title)),
-    prompt, q.svg ? diagram : null, area, el("div", { class: "actions" }, submitBtn, notYetBtn), fb);
+    prompt, q.svg ? diagram : null, area, el("div", { class: "actions" }, submitBtn, notYetBtn, arenaTool ? arenaTool.button : null), arenaTool ? arenaTool.panel : null, fb);
   clear(app).append(el("div", { class: "stack" }, progress, card));
   let busy = false;
   const widget = mountWidget(area, q.widget, { onEnter: () => send(false) });

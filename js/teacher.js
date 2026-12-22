@@ -119,7 +119,7 @@ async function viewDashboard(root) {
   classSel.onchange = () => { filters.class_code = classSel.value; viewDashboard(clear(root)); };
   testCb.onchange = () => { filters.include_test = testCb.checked; viewDashboard(clear(root)); };
   root.append(el("div", { class: "row", style: "margin-bottom:12px" }, periodSel, classSel, el("label", { class: "small" }, testCb, " Include test accounts")),
-    el("p", { class: "legend-note" }, "Weeks run Monday to Sunday, Toronto time. Hours count active time only. Accuracy = right on the first try. Estimated grades are a practice guide, not a report card mark."));
+    el("p", { class: "legend-note" }, "Weeks run Monday to Sunday, Toronto time. Hours count active time only. Accuracy = right on the first try. Predicted level = the level each skill's practice has settled at (Grade 7 easy = 7.0, medium = 7.3, hard = 7.7), middle value across skills; it starts from the Arena and firms up with practice (confidence low / medium / high). Est. math / Est. language = the brief's estimate, shown after 15 questions in a skill. Both are a practice guide, not a report card mark."));
   const box = el("div", {}, el("p", { class: "muted" }, "Loading…"));
   root.append(box);
   let d;
@@ -128,7 +128,9 @@ async function viewDashboard(root) {
   const kpi = (v, l) => el("div", { class: "kpi" }, el("div", { class: "v" }, String(v)), el("div", { class: "l" }, l));
   const subj = (name, s) => el("div", { class: "kpi" }, el("div", { class: "v" }, s.average === null ? "—" : `Grade ${s.average}`), el("div", { class: "l" }, `${name}: average estimate. Below Grade 7: ${s.below} · At: ${s.at} · Above: ${s.above} · Not enough practice yet: ${s.without_estimate}`));
   clear(box).append(
-    el("div", { class: "kpis" }, kpi(t.students, "Students"), kpi(t.hours, "Hours (active)"), kpi(t.questions, "Questions"), kpi(pct(t.accuracy), "Accuracy (first try)"), subj("Math", t.math), subj("Language", t.language)),
+    el("div", { class: "kpis" }, kpi(t.students, "Students"), kpi(t.hours, "Hours (active)"), kpi(t.questions, "Questions"), kpi(pct(t.accuracy), "Accuracy (first try)"),
+      kpi(t.predicted_math === null ? "—" : `Grade ${t.predicted_math}`, "Math: average predicted level"), kpi(t.predicted_language === null ? "—" : `Grade ${t.predicted_language}`, "Language: average predicted level"),
+      subj("Math", t.math), subj("Language", t.language)),
     el("div", { class: "row", style: "align-items:flex-start;margin-top:12px" },
       el("div", { class: "card", style: "flex:1 1 280px" }, el("h3", {}, "Strongest skills"), t.strongest.length ? el("ol", {}, ...t.strongest.map((s) => el("li", {}, s))) : el("p", { class: "muted small" }, "Not enough practice yet (needs 10+ questions in a skill).")),
       el("div", { class: "card", style: "flex:1 1 280px" }, el("h3", {}, "Weakest skills"), t.weakest.length ? el("ol", {}, ...t.weakest.map((s) => el("li", {}, s))) : el("p", { class: "muted small" }, "Not enough practice yet."))),
@@ -145,8 +147,13 @@ function weeklyChart(weekly) {
   return card;
 }
 
+function predCell(level, conf) {
+  if (level === null || level === undefined) return el("span", { class: "muted" }, "—");
+  return el("span", {}, `Grade ${level.toFixed(1)}`, el("span", { class: `pill ${conf === "high" ? "ok" : conf === "medium" ? "" : "warn"}`, style: "margin-left:6px", title: "How sure: grows with practice" }, conf));
+}
+
 function studentTable(rows) {
-  const cols = [["number", "ID"], ["class_code", "Class"], ["hours", "Hours"], ["questions", "Questions"], ["accuracy", "Accuracy"], ["est_math", "Est. math"], ["est_language", "Est. language"], ["strongest", "Strongest skill"], ["weakest", "Weakest skill"], ["last_active", "Last active"]];
+  const cols = [["number", "ID"], ["class_code", "Class"], ["hours", "Hours"], ["questions", "Questions"], ["accuracy", "Accuracy"], ["predicted_math", "Predicted math"], ["predicted_language", "Predicted language"], ["est_math", "Est. math"], ["est_language", "Est. language"], ["strongest", "Strongest skill"], ["weakest", "Weakest skill"], ["last_active", "Last active"]];
   let sortKey = "number", asc = true;
   const wrap = el("div", { class: "card tbl-wrap", style: "margin-top:12px" }, el("h3", {}, "Students"));
   const table = el("table", { class: "grid" });
@@ -156,6 +163,7 @@ function studentTable(rows) {
     clear(table).append(el("thead", {}, el("tr", {}, ...cols.map(([k, l]) => el("th", { scope: "col", tabindex: "0", "aria-sort": k === sortKey ? (asc ? "ascending" : "descending") : "none", onclick: () => { asc = sortKey === k ? !asc : true; sortKey = k; render(); }, onkeydown: (e) => { if (e.key === "Enter") { asc = sortKey === k ? !asc : true; sortKey = k; render(); } } }, l + (k === sortKey ? (asc ? " ▲" : " ▼") : ""))))),
       el("tbody", {}, ...sorted.map((r) => el("tr", { tabindex: "0", style: "cursor:pointer", onclick: () => showStudent(r.id), onkeydown: (e) => { if (e.key === "Enter") showStudent(r.id); } },
         el("td", {}, String(r.number), r.is_test ? el("span", { class: "pill warn", style: "margin-left:6px" }, "test") : null), el("td", {}, r.class_code), el("td", {}, String(r.hours)), el("td", {}, String(r.questions)), el("td", {}, pct(r.accuracy)),
+        el("td", {}, predCell(r.predicted_math, r.predicted_math_confidence)), el("td", {}, predCell(r.predicted_language, r.predicted_language_confidence)),
         el("td", {}, est(r.est_math)), el("td", {}, est(r.est_language)), el("td", {}, r.strongest ?? "—"), el("td", {}, r.weakest ?? "—"), el("td", {}, fmtDate(r.last_active))))));
     if (!rows.length) table.append(el("tr", {}, el("td", { colspan: String(cols.length), class: "muted" }, "No students yet. Add them in the Students tab.")));
   }
@@ -172,13 +180,13 @@ async function showStudent(id) {
   const s = d.student;
   m.querySelector("h2").textContent = `Student ${s.number} (${s.class_code})${s.is_test ? " · test account" : ""}`;
   clear(body).append(
-    el("div", { class: "kpis" }, ...[[s.hours, "Hours"], [s.questions, "Questions"], [pct(s.accuracy), "Accuracy"], [s.hints, "Hints used"], [est(s.est_math), "Est. math"], [est(s.est_language), "Est. language"]].map(([v, l]) => el("div", { class: "kpi" }, el("div", { class: "v", style: "font-size:1.1rem" }, String(v)), el("div", { class: "l" }, l)))),
+    el("div", { class: "kpis" }, ...[[s.hours, "Hours"], [s.questions, "Questions"], [pct(s.accuracy), "Accuracy"], [s.hints, "Hints used"], [d.predicted.math.level === null ? "—" : `Grade ${d.predicted.math.level.toFixed(1)} (${d.predicted.math.confidence})`, "Predicted math"], [d.predicted.language.level === null ? "—" : `Grade ${d.predicted.language.level.toFixed(1)} (${d.predicted.language.confidence})`, "Predicted language"], [est(s.est_math), "Est. math"], [est(s.est_language), "Est. language"]].map(([v, l]) => el("div", { class: "kpi" }, el("div", { class: "v", style: "font-size:1.1rem" }, String(v)), el("div", { class: "l" }, l)))),
     el("p", { class: "legend-note" }, d.note),
     el("h3", { style: "margin-top:12px" }, "By strand"),
     el("table", { class: "grid" }, el("tr", {}, el("th", {}, "Subject"), el("th", {}, "Strand"), el("th", {}, "Estimate (middle value of its skills)")), ...d.strands.map((x) => el("tr", {}, el("td", {}, x.subject), el("td", {}, x.strand), el("td", {}, est(x.estimate))))),
     el("h3", { style: "margin-top:12px" }, "By skill (this period)"),
-    el("div", { class: "tbl-wrap" }, el("table", { class: "grid" }, el("tr", {}, ...["Code", "Skill", "Questions", "Accuracy", "Hints", "Estimate (after 15 questions)"].map((h) => el("th", {}, h))),
-      ...d.skills.map((k) => el("tr", {}, el("td", {}, k.code), el("td", {}, k.title), el("td", {}, String(k.questions)), el("td", {}, pct(k.accuracy)), el("td", {}, String(k.hints)), el("td", {}, est(k.estimate)))))),
+    el("div", { class: "tbl-wrap" }, el("table", { class: "grid" }, el("tr", {}, ...["Code", "Skill", "Level now", "Questions", "Accuracy", "Hints", "Estimate (after 15 questions)"].map((h) => el("th", {}, h))),
+      ...d.skills.map((k) => el("tr", {}, el("td", {}, k.code), el("td", {}, k.title), el("td", {}, k.level_now === null ? "—" : `Grade ${k.level_now.toFixed(1)}${k.from_arena && k.total_questions < 3 ? " (Arena)" : ""}`), el("td", {}, String(k.questions)), el("td", {}, pct(k.accuracy)), el("td", {}, String(k.hints)), el("td", {}, est(k.estimate)))))),
     el("h3", { style: "margin-top:12px" }, "Common mistakes"),
     d.mistakes.length ? el("ul", {}, ...d.mistakes.map((x) => el("li", {}, `${x.mistake} (${x.skill}): ${x.times}`))) : el("p", { class: "muted small" }, "None recorded in this period."),
     el("h3", { style: "margin-top:12px" }, "Last 10 sessions"),
