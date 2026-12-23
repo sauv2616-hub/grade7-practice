@@ -119,7 +119,7 @@ async function viewDashboard(root) {
   classSel.onchange = () => { filters.class_code = classSel.value; viewDashboard(clear(root)); };
   testCb.onchange = () => { filters.include_test = testCb.checked; viewDashboard(clear(root)); };
   root.append(el("div", { class: "row", style: "margin-bottom:12px" }, periodSel, classSel, el("label", { class: "small" }, testCb, " Include test accounts")),
-    el("p", { class: "legend-note" }, "Weeks run Monday to Sunday, Toronto time. Hours count active time only. Accuracy = right on the first try. Predicted level = the level each skill's practice has settled at (Grade 7 easy = 7.0, medium = 7.3, hard = 7.7), middle value across skills; it starts from the Arena and firms up with practice (confidence low / medium / high). Est. math / Est. language = the brief's estimate, shown after 15 questions in a skill. Both are a practice guide, not a report card mark."));
+    el("p", { class: "legend-note" }, "Weeks run Monday to Sunday, Toronto time. Hours count active time only. Accuracy = right on the first try. Predicted level = the level each skill's practice has settled at (Grade 7 easy = 7.0, medium = 7.3, hard = 7.7), middle value across skills; it starts from the placement check and firms up with practice (confidence low / medium / high). Est. math / Est. language = the brief's estimate, shown after 15 questions in a skill. Both are a practice guide, not a report card mark."));
   const box = el("div", {}, el("p", { class: "muted" }, "Loading…"));
   root.append(box);
   let d;
@@ -186,7 +186,7 @@ async function showStudent(id) {
     el("table", { class: "grid" }, el("tr", {}, el("th", {}, "Subject"), el("th", {}, "Strand"), el("th", {}, "Estimate (middle value of its skills)")), ...d.strands.map((x) => el("tr", {}, el("td", {}, x.subject), el("td", {}, x.strand), el("td", {}, est(x.estimate))))),
     el("h3", { style: "margin-top:12px" }, "By skill (this period)"),
     el("div", { class: "tbl-wrap" }, el("table", { class: "grid" }, el("tr", {}, ...["Code", "Skill", "Level now", "Questions", "Accuracy", "Hints", "Estimate (after 15 questions)"].map((h) => el("th", {}, h))),
-      ...d.skills.map((k) => el("tr", {}, el("td", {}, k.code), el("td", {}, k.title), el("td", {}, k.level_now === null ? "—" : `Grade ${k.level_now.toFixed(1)}${k.from_arena && k.total_questions < 3 ? " (Arena)" : ""}`), el("td", {}, String(k.questions)), el("td", {}, pct(k.accuracy)), el("td", {}, String(k.hints)), el("td", {}, est(k.estimate)))))),
+      ...d.skills.map((k) => el("tr", {}, el("td", {}, k.code), el("td", {}, k.title), el("td", {}, k.level_now === null ? "—" : `Grade ${k.level_now.toFixed(1)}${k.from_arena && k.total_questions < 3 ? " (placement)" : ""}`), el("td", {}, String(k.questions)), el("td", {}, pct(k.accuracy)), el("td", {}, String(k.hints)), el("td", {}, est(k.estimate)))))),
     el("h3", { style: "margin-top:12px" }, "Common mistakes"),
     d.mistakes.length ? el("ul", {}, ...d.mistakes.map((x) => el("li", {}, `${x.mistake} (${x.skill}): ${x.times}`))) : el("p", { class: "muted small" }, "None recorded in this period."),
     el("h3", { style: "margin-top:12px" }, "Last 10 sessions"),
@@ -221,17 +221,17 @@ async function viewStudents(root) {
   async function loadList() {
     let rows;
     try { rows = await call("teacher", { action: "list_students" }); } catch (e) { clear(listBox).append(el("p", { class: "error" }, errText(e))); return; }
-    const t = el("table", { class: "grid" }, el("tr", {}, ...["ID", "Class", "Status", "Arena", "Actions"].map((h) => el("th", {}, h))));
+    const t = el("table", { class: "grid" }, el("tr", {}, ...["ID", "Class", "Status", "Placement check", "Actions"].map((h) => el("th", {}, h))));
     for (const s of rows) {
       const moveSel = el("select", { "aria-label": `Move student ${s.number} to class` }, ...["7A", "7B", "7C", "7D"].map((c) => el("option", { value: c, selected: c === s.class_code }, c)));
       moveSel.onchange = async () => { await act({ action: "move_class", student_id: s.id, class_code: moveSel.value }); };
       const act = async (body, after) => { try { const r = await call("teacher", body); after?.(r); loadList(); } catch (e) { alert(errText(e)); } };
       const arenaOpen = s.arena?.status === "open";
       const actions = el("div", { class: "row" },
-        s.arena ? el("button", { class: "btn small ghost", type: "button", onclick: () => showArenaResults(s.id) }, "Arena results") : null,
+        s.arena ? el("button", { class: "btn small ghost", type: "button", onclick: () => showArenaResults(s.id) }, "Placement results") : null,
         arenaOpen
-          ? el("button", { class: "btn small ghost", type: "button", onclick: () => confirmBox(`Cancel the open Arena for student ${s.number}? Starting points already set stay as they are.`, "Cancel Arena", () => act({ action: "arena_cancel", student_id: s.id })) }, "Cancel Arena")
-          : el("button", { class: "btn small ghost", type: "button", onclick: () => act({ action: "arena_assign", student_ids: [s.id] }) }, "Assign Arena"),
+          ? el("button", { class: "btn small ghost", type: "button", onclick: () => confirmBox(`Cancel the open placement check for student ${s.number}? Starting points already set stay as they are.`, "Cancel placement check", () => act({ action: "arena_cancel", student_id: s.id })) }, "Cancel placement check")
+          : el("button", { class: "btn small ghost", type: "button", onclick: () => act({ action: "arena_assign", student_ids: [s.id] }) }, "Assign placement check"),
         el("button", { class: "btn small ghost", type: "button", onclick: () => confirmBox(`Reset the PIN for student ${s.number}? The old PIN stops working and they are signed out.`, "Reset PIN", () => act({ action: "reset_pin", student_id: s.id }, (r) => showPin(s.number, r.pin, "New PIN"))) }, "Reset PIN"),
         s.locked ? el("button", { class: "btn small orange", type: "button", onclick: () => act({ action: "unlock", student_id: s.id }) }, "Unlock") : null,
         moveSel,
@@ -244,17 +244,17 @@ async function viewStudents(root) {
         el("td", {}, arenaCell(s.arena)),
         el("td", {}, actions)));
     }
-    const arenaCls = el("select", { class: "text", style: "max-width:110px", "aria-label": "Class for the Arena" }, ...["7A", "7B", "7C", "7D"].map((c) => el("option", { value: c }, c)));
+    const arenaCls = el("select", { class: "text", style: "max-width:110px", "aria-label": "Class for the placement check" }, ...["7A", "7B", "7C", "7D"].map((c) => el("option", { value: c }, c)));
     const arenaMsg = el("span", { class: "small muted", role: "status" });
     const arenaRow = el("div", { class: "row", style: "margin:4px 0 12px" },
-      el("span", { class: "small" }, "Assign the Arena to a whole class:"), arenaCls,
+      el("span", { class: "small" }, "Assign the placement check to a whole class:"), arenaCls,
       el("button", { class: "btn small", type: "button", onclick: async () => {
         try {
           const r = await call("teacher", { action: "arena_assign", class_code: arenaCls.value });
           arenaMsg.textContent = `Assigned to ${r.assigned} student${r.assigned === 1 ? "" : "s"}${r.already ? ` (${r.already} already had one open)` : ""}.`;
           setTimeout(loadList, 1200);
         } catch (e) { arenaMsg.textContent = errText(e); }
-      } }, "Assign Arena"), arenaMsg);
+      } }, "Assign placement check"), arenaMsg);
     clear(listBox).append(el("h2", {}, `Students (${rows.length})`), arenaRow, rows.length ? el("div", { class: "tbl-wrap" }, t) : el("p", { class: "muted" }, "No students yet."),
       el("div", { class: "row", style: "margin-top:12px" }, el("button", { class: "btn small danger", type: "button", onclick: () => typedConfirm("Clear practice data for ALL test accounts? Real students are not affected. This can't be undone.", "CLEAR", async () => { try { await call("teacher", { action: "clear_practice", all_test: true, confirm: "CLEAR" }); loadList(); } catch (e) { alert(errText(e)); } }) }, "Clear practice data for all test accounts")));
   }
@@ -267,12 +267,12 @@ function arenaCell(a) {
   return el("span", { class: "pill warn" }, a.done ? `in progress ${a.done}/${a.total}` : "waiting");
 }
 
-/** What the Arena found for one student. Teachers see the grade level found for each skill. */
+/** What the placement check found for one student. Teachers see the grade level found for each skill. */
 async function showArenaResults(studentId) {
   let d;
   try { d = await call("teacher", { action: "arena_results", student_id: studentId }); } catch (e) { alert(errText(e)); return; }
   const body = el("div", { class: "stack" });
-  if (!d.runs.length) body.append(el("p", { class: "muted" }, "No Arena yet."));
+  if (!d.runs.length) body.append(el("p", { class: "muted" }, "No placement check yet."));
   d.runs.forEach((r, i) => {
     const when = r.finished_at ? `finished ${new Date(r.finished_at).toLocaleDateString()}` : r.started_at ? `in progress (${r.done} of ${r.total} skills)` : "not started";
     const t = el("table", { class: "grid" }, el("tr", {}, ...["Skill", "Strand", "Level found", "Right", ""].map((h) => el("th", {}, h))));
@@ -285,10 +285,10 @@ async function showArenaResults(studentId) {
     }
     body.append(el("details", { open: i === 0 },
       el("summary", {}, `${r.reason === "teacher" ? "Assigned by a teacher" : "First sign-in"}, ${when}`),
-      el("p", { class: "small muted" }, "Strongest first. “Level found” is the highest step answered right; that skill's practice starts there. Skills not in the Arena start at Grade 7 easy."),
+      el("p", { class: "small muted" }, "Strongest first. “Level found” is the highest step answered right; that skill's practice starts there. Skills not in the placement check start at Grade 7 easy."),
       el("div", { class: "tbl-wrap" }, t)));
   });
-  modal(`Arena results: student ${d.number} (${d.class_code})`, body).querySelector(".modal")?.classList.add("wide");
+  modal(`Placement results: student ${d.number} (${d.class_code})`, body).querySelector(".modal")?.classList.add("wide");
 }
 
 function showPin(number, pin, title) {
@@ -429,7 +429,24 @@ async function viewSettings(root) {
           el("p", { class: "notice" }, "Write this down or save it in a password manager now. It is stored scrambled and can't be shown again. Capitals, lowercase and dashes all work when typing it.")));
       } catch (e) { alert(errText(e)); }
     }) }, "Make a new teacher code"));
-  root.append(goals, enc, exp, codeCard);
+  // Worlds: classmate battles and the shared class goal (students' worlds draw it as a station, an island or an isle).
+  const worlds = el("div", { class: "card stack", style: "margin-top:12px" }, el("h2", {}, "Battles and class goals"),
+    el("p", { class: "small muted" }, "Students choose a world (Deep Space, Field Journal or Adventure Map); the questions are the same in all three. Battles against the computer are always on. Classmate battles pair two students in the same class; each answers questions at their own level, and they see only made-up call signs. The class goal fills as anyone in the class finishes questions; students see it as a picture, never as a number."));
+  for (const c of s.classes) {
+    const bmsg = el("span", { class: "small muted" });
+    const tog = el("input", { type: "checkbox", "aria-label": `${c.code} classmate battles` }); tog.checked = !!c.battles_classmates;
+    tog.addEventListener("change", async () => { try { await call("teacher", { action: "class_battles_set", class_code: c.code, on: tog.checked }); bmsg.textContent = tog.checked ? "Classmate battles on." : "Classmate battles off."; } catch (e) { bmsg.textContent = errText(e); tog.checked = !tog.checked; } });
+    const target = el("input", { class: "text", type: "text", inputmode: "numeric", value: String(c.goal_target), style: "max-width:110px", "aria-label": `${c.code} class goal size` });
+    const gmsg = el("span", { class: "small muted" });
+    const pctDone = Math.round((c.goal?.fraction ?? 0) * 100);
+    worlds.append(el("div", { class: "stack", style: "border-top:1px solid #e3e8f2;padding-top:10px" },
+      el("div", { class: "row" }, el("strong", { style: "min-width:40px" }, c.code), el("label", { class: "row", style: "gap:6px" }, tog, "Classmate battles"), bmsg),
+      el("div", { class: "row" }, el("span", {}, "Class goal:"), target, el("span", {}, "questions"),
+        el("button", { class: "btn small ghost", type: "button", onclick: async () => { try { await call("teacher", { action: "class_shared_goal_set", class_code: c.code, target: Number(target.value) }); gmsg.textContent = "Saved."; } catch (e) { gmsg.textContent = errText(e); } } }, "Save"),
+        el("button", { class: "btn small ghost", type: "button", onclick: () => confirmBox(`Start a new class goal for ${c.code}? The class's picture starts again from the beginning.`, "Start a new goal", async () => { try { await call("teacher", { action: "class_shared_goal_set", class_code: c.code, restart: true }); gmsg.textContent = "New goal started."; } catch (e) { gmsg.textContent = errText(e); } }) }, "Start a new goal"), gmsg),
+      el("div", { class: "small muted" }, `So far: ${c.goal_count} of ${c.goal_target} questions (${pctDone}%), since ${new Date(c.goal_started_at).toLocaleDateString("en-CA")}.`)));
+  }
+  root.append(goals, worlds, enc, exp, codeCard);
 }
 
 // ------------------------------------------------------------------ start
