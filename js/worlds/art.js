@@ -6,8 +6,22 @@
 export const ART = {
   // "picker.space": "art/picker-space.jpg",
   // "space.surface.math": "art/space-surface-math.jpg",
-  // "journal.specimen.nautilus": "art/journal-nautilus.jpg",
   // "map.vignette.B": "art/map-vignette-B.jpg",
+  // Field Journal painted specimens (mastered stage only): Meshy pictures (2026-12-22) on the journal's cream paper.
+  "journal.specimen.nautilus": "art/journal-nautilus.jpg",
+  "journal.specimen.scallop": "art/journal-scallop.jpg",
+  "journal.specimen.snail": "art/journal-snail.jpg",
+  "journal.specimen.beetle": "art/journal-beetle.jpg",
+  "journal.specimen.fern": "art/journal-fern.jpg",
+  "journal.specimen.pinecone": "art/journal-pinecone.jpg",
+  "journal.specimen.leaf": "art/journal-leaf.jpg",
+  "journal.specimen.mushroom": "art/journal-mushroom.jpg",
+  "journal.specimen.acorn": "art/journal-acorn.jpg",
+  "journal.specimen.butterfly": "art/journal-butterfly.jpg",
+  "journal.specimen.dragonfly": "art/journal-dragonfly.jpg",
+  "journal.specimen.moth": "art/journal-moth.jpg",
+  "journal.specimen.feather": "art/journal-feather.jpg",
+  "journal.specimen.flower": "art/journal-flower.jpg",
   // Deep Space facilities: Meshy pictures (2026-12-22), background cut out, 256-colour PNG.
   "space.facility.B": "art/space-facility-B.png",
   "space.facility.C": "art/space-facility-C.png",
