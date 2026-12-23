@@ -6,9 +6,16 @@
 export const ART = {
   // "picker.space": "art/picker-space.jpg",
   // "space.surface.math": "art/space-surface-math.jpg",
-  // "space.facility.B": "art/space-facility-B.png",
   // "journal.specimen.nautilus": "art/journal-nautilus.jpg",
   // "map.vignette.B": "art/map-vignette-B.jpg",
+  // Deep Space facilities: Meshy pictures (2026-12-22), background cut out, 256-colour PNG.
+  "space.facility.B": "art/space-facility-B.png",
+  "space.facility.C": "art/space-facility-C.png",
+  "space.facility.D": "art/space-facility-D.png",
+  "space.facility.E": "art/space-facility-E.png",
+  "space.facility.F": "art/space-facility-F.png",
+  "space.facility.LB2": "art/space-facility-LB2.png",
+  "space.facility.LB3": "art/space-facility-LB3.png",
 };
 
 export function artSrc(key) { return ART[key] || null; }
