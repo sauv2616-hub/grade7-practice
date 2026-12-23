@@ -184,9 +184,18 @@ async function enterWorld(key) {
   app.world = key;
   app.worldModule = mod;
   await mod.enter(app, root);
+  noPracticeNotice();
   // First sign-in (or a new placement from the teacher): go straight to the placement check, once per visit.
   if (app.data.arena?.open && !app.data.arena.open.started && !app._placementShown) { app._placementShown = true; return app.go("placement"); }
   app.go("home");
+}
+
+/** Real (non-test) students only get question sets a teacher has approved. If none are open yet, say so plainly. */
+function noPracticeNotice() {
+  document.querySelector(".no-practice")?.remove();
+  if (app.data?.skills?.length) return;
+  document.body.append(el("div", { class: "no-practice", role: "status" },
+    el("strong", {}, "No practice is open yet."), " Your teacher needs to open the questions first. Check back soon!"));
 }
 
 async function start() {
