@@ -212,3 +212,6 @@ body.w-journal-body { margin: 0; overflow-x: hidden; color: #2b2118; background:
   .jr-turn { display: none; }
   .plates { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
 }
+
+/* painted specimens from the art plan */
+img.spec.art { object-fit: contain; mix-blend-mode: multiply; }

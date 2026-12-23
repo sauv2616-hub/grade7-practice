@@ -45,3 +45,5 @@ body.picker { background: radial-gradient(1200px 600px at 50% -10%, #e9eefb, #f4
 /* Reduced motion: everything still works, nothing moves on its own. */
 .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
 @media (prefers-reduced-motion: reduce) { html:not(.full-motion) *, html:not(.full-motion) *::before, html:not(.full-motion) *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; } }
+
+.picker-img { display: block; width: 100%; aspect-ratio: 300 / 160; object-fit: cover; }

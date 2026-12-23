@@ -262,3 +262,8 @@ button.ability { cursor: pointer; }
   .sp-frame { display: none; }
   .sp-target .tag { left: 50%; top: 100%; transform: translate(-50%, 4px); }
 }
+
+/* painted art from the art plan (falls back to the code drawings) */
+.sp-backdrop { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: 0; pointer-events: none; }
+img.sp-facility { object-fit: contain; transition: filter .6s; }
+img.sp-facility.surge, img.sp-facility.lit { filter: drop-shadow(0 0 18px rgba(127, 230, 255, .55)) brightness(1.12); }

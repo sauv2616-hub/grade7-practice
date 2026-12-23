@@ -176,3 +176,6 @@ body.w-map-body { margin: 0; background: #2a1e12; color: #3b2816; overflow: hidd
   .two { grid-template-columns: 1fr; }
   .mp-stage.on-quest, .mp-stage.on-siege { padding: 62px 10px 90px; }
 }
+
+/* region vignettes from the art plan */
+.vignette { display: block; width: 100%; max-height: 220px; object-fit: cover; margin: -6px 0 12px; border: 1px solid rgba(59, 40, 22, .35); mix-blend-mode: multiply; }
