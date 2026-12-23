@@ -8,6 +8,7 @@ import {
   reduceMotion, sound, stageOf, strandKey, svgNode, worn,
 } from "./core.js";
 import { specimenDefs, specimenFor, specimenSvg } from "./specimens.js";
+import { artImg } from "./art.js";
 
 const PLACES = {
   B: { name: "The Tidal Shell Beds", chapter: "Shells of Number" },
@@ -32,12 +33,18 @@ function specOf(app, skill) {
   const list = app.data.skills.filter((s) => strandKey(s) === k);
   return specimenFor(skill, k, list.findIndex((s) => s.id === skill.id));
 }
+/** A specimen drawing; a finished (painted) specimen uses real artwork when the art plan has it. */
+function specNode(kind, st, opts) {
+  const code = () => svgNode(specimenSvg(kind, st, opts));
+  if (st === 3) { const img = artImg(`journal.specimen.${kind}`, { alt: opts.label || "", cls: "spec st3 art", fallback: code }); if (img) { img.width = img.height = opts.size || 100; return img; } }
+  return code();
+}
 function plateNo(app, skill) { return app.data.skills.findIndex((s) => s.id === skill.id) + 1; }
 
 function plate(app, skill, onClick, small = false) {
   const sp = specOf(app, skill), st = stageOf(skill);
   const b = el("button", { class: `plate st${st} ${small ? "small" : ""}`, type: "button", "aria-label": `${skill.title}. ${STAGE_WORDS[st]}.` });
-  b.append(svgNode(specimenSvg(sp.kind, st, { hue: sp.hue, size: small ? 64 : 96 })));
+  b.append(specNode(sp.kind, st, { hue: sp.hue, size: small ? 64 : 96 }));
   b.append(el("span", { class: "pl-no" }, `Plate ${plateNo(app, skill)}`), el("span", { class: "pl-name" }, sp.name), el("span", { class: "pl-skill" }, skill.title));
   if (skill.review_due) b.append(el("span", { class: "pl-tag" }, "Look again"));
   if (onClick) b.addEventListener("click", onClick); else b.disabled = true;
@@ -220,7 +227,7 @@ function makeFrame(app, meta) {
   const drawSpec = (sk) => {
     if (!sk) return;
     const sp = specOf(app, sk), st = stageOf(sk);
-    clear(specBox).append(svgNode(specimenSvg(sp.kind, st, { hue: sp.hue, size: 180, label: sp.name })), el("div", { class: "pl-no" }, `Plate ${plateNo(app, sk)} · ${sp.name}`), el("div", { class: "hand" }, STAGE_WORDS[st]));
+    clear(specBox).append(specNode(sp.kind, st, { hue: sp.hue, size: 180, label: sp.name }), el("div", { class: "pl-no" }, `Plate ${plateNo(app, sk)} · ${sp.name}`), el("div", { class: "hand" }, STAGE_WORDS[st]));
     title.textContent = PLACES[strandKey(sk)]?.name || "";
   };
   turn(app, placement ? "home" : "explore", () => {

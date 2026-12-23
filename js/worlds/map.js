@@ -7,6 +7,7 @@ import {
   reduceMotion, sound, stageOf, strandKey, svgNode, worn,
 } from "./core.js";
 import { compassRose, H, MISTY, realmSvg, REGIONS, travellerMark, W } from "./mapart.js";
+import { artImg } from "./art.js";
 
 const STAGE_WORDS = ["Shrouded", "Clearing", "Charted", "Fully charted"];
 const EMBLEMS = {
@@ -193,6 +194,7 @@ function selectRegion(app, k) {
   }
   const next = likelyNext(skills);
   const panel = parchment("region-panel",
+    artImg(`map.vignette.${k}`, { alt: R.name, cls: "vignette" }),
     el("div", { class: "rp-head" }, emblem(R.emblem, 40), el("div", {}, el("h2", {}, R.name), el("div", { class: "small-caps" }, `${R.sub} · ${STAGE_WORDS[st]}`))),
     el("p", { class: "blurb" }, R.blurb), list,
     el("div", { class: "row" }, ribbon("Begin quest", () => app.go("practice", { opts: next ? { mode: "skill", skill_id: next.id } : { mode: "keep" }, meta: { strand: k, title: next?.title } })),
@@ -253,6 +255,7 @@ function makeFrame(app, meta) {
   const statusEl = el("p", { class: "status", role: "status" });
   const seal = el("div", { class: "seal-fx", "aria-hidden": "true" });
   const scroll = el("div", { class: "scroll" },
+    placement ? null : artImg(`map.vignette.${k}`, { alt: R.name, cls: "vignette" }),
     el("div", { class: "scroll-head" }, em, el("div", {}, sub, title), progress),
     placement ? el("p", { class: "blurb" }, "No notes from the Mapmaker on this ride, and you won't see if each answer is right. Do your best, and say so if you haven't learned something yet.") : el("p", { class: "blurb" }, R.blurb),
     statusEl, host, seal);

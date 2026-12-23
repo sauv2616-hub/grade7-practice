@@ -4,6 +4,7 @@
 import { clear, el } from "../dom.js";
 import { createSpace } from "./spacegl.js";
 import { drawGlyph, shipView } from "./ship3d.js";
+import { artImg } from "./art.js";
 import {
   callSign, CATEGORY_OF, esc, groupByStrand, groupStage, likelyNext, loadCss, MESSAGES, pause, REWARDS, reduceMotion,
   sound, stageOf, strandKey, svgNode, worn,
@@ -48,6 +49,18 @@ function deckPlanets(app) {
   return [giant, math, lang, unk];
 }
 
+/** A painted backdrop over the 3D scene, when the art plan has one for this place. */
+function setBackdrop(key) {
+  shell?.querySelector(".sp-backdrop")?.remove();
+  const img = key ? artImg(key, { cls: "sp-backdrop" }) : null;
+  if (img) shell.insertBefore(img, shell.children[1]);
+}
+function facilityNode(strand, lit) {
+  const code = () => svgNode(facilitySvg(strand, lit));
+  const img = artImg(`space.facility.${strand}`, { alt: (REGIONS[strand] || REGIONS.B).device, cls: `sp-facility art ${lit ? "lit" : ""}`, fallback: code });
+  return img || code();
+}
+
 function setNav(active) {
   for (const [k, b] of Object.entries(navBtns)) {
     if (k === active) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
@@ -58,6 +71,7 @@ function newScreen(app, cls, navKey) {
   for (const f of offFrame) f(); offFrame = [];
   myShip?.destroy(); myShip = null;
   clear(stage);
+  setBackdrop(null);
   stage.className = `sp-stage ${cls}`;
   setNav(navKey);
   const id = app.screenId;
@@ -279,6 +293,7 @@ function surfaceScene(subject, cam = { x: 0, y: 0, z: 1 }) {
     ? { x: aspect() * 0.22, y: 0.3, r: 0.24, type: 0, c1: [0.3, 0.26, 0.36], c2: [0.95, 0.68, 0.45] }
     : { x: aspect() * 0.24, y: 0.27, r: 0.2, type: 2, c1: SYSTEMS.language.c1, c2: SYSTEMS.language.c2 };
   gl.scene("surface", { planets: [skyPlanet], ring: true, sky: sys.sky, ground: sys.ground, cam });
+  setBackdrop(`space.surface.${subject}`);
 }
 
 function facilitySvg(strand, lit) {
@@ -311,7 +326,7 @@ function explore(app, arg) {
   surfaceScene(subject);
   const sys = SYSTEMS[subject], R = REGIONS[arg.strand] || { name: arg.strand, device: "Device", verb: "Repair" };
   const skills = app.data.skills.filter((s) => strandKey(s) === arg.strand);
-  const fac = svgNode(facilitySvg(arg.strand, groupStage(skills) >= 2));
+  const fac = facilityNode(arg.strand, groupStage(skills) >= 2);
   const list = el("div", { class: "mission-list" });
   for (const s of skills) {
     const st = stageOf(s);
@@ -371,7 +386,7 @@ function makeFrame(app, meta) {
   if (placement) gl.scene("deck", { planets: deckPlanets(app), ring: true, cam: { x: 0, y: 0.05, z: 0.9 } });
   else surfaceScene(meta.subject || (strand.startsWith("L") ? "language" : "math"));
   const R = REGIONS[strand] || REGIONS.B;
-  const fac = placement ? null : svgNode(facilitySvg(strand, false));
+  const fac = placement ? null : facilityNode(strand, false);
   const cells = el("div", { class: "cells", role: "img", "aria-label": "Mission progress" });
   const title = el("h1", {}, placement ? "Survey scan" : meta.title ? `${R.verb} the ${R.device.toLowerCase()}` : "Mission");
   const sub = el("div", { class: "kicker" }, placement ? "Calibrating your navigation" : R.name);
