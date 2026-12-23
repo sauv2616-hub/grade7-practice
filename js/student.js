@@ -6,6 +6,7 @@ import { activity, call, currentSession, setSignedOutHandler, signOut, storeSess
 import { clear, el } from "./dom.js";
 import { friendlyError, runBattle, runPlacement, runRound } from "./worlds/flows.js";
 import { getPrefs, setPref, sound } from "./worlds/core.js";
+import { artImg } from "./worlds/art.js";
 
 const root = document.getElementById("root");
 const WORLDS = {
@@ -149,7 +150,9 @@ function showWorldPicker(changing) {
   const grid = el("div", { class: "picker-grid" });
   for (const [key, w] of Object.entries(WORLDS)) {
     const card = el("button", { class: `picker-card pk-${key}`, type: "button", "aria-label": `${w.name}. ${w.line}` });
-    const art = el("div", { class: "picker-art" }); art.innerHTML = worldPreview(key);
+    const art = el("div", { class: "picker-art" });
+    const painted = artImg(`picker.${key}`, { cls: "picker-img", fallback: () => { art.innerHTML = worldPreview(key); return null; } });
+    if (painted) art.append(painted); else art.innerHTML = worldPreview(key);
     card.append(art, el("div", { class: "picker-text" }, el("strong", {}, w.name), el("span", {}, w.line)));
     if (app.data?.world === key) card.append(el("span", { class: "picker-current" }, "Your world now"));
     card.addEventListener("click", async () => {
