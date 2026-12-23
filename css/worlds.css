@@ -1,0 +1,47 @@
+/* Shared by the three worlds: the world picker and the question panel's structure.
+   Each world's own stylesheet (space.css, journal.css, map.css) gives these their look. */
+
+/* ---------- world picker */
+html:has(body.picker), body.picker { min-height: 100vh; }
+body.picker { background: radial-gradient(1200px 600px at 50% -10%, #e9eefb, #f4f6fb); }
+.picker-head { text-align: center; margin: 10px auto 18px; max-width: 640px; }
+.picker-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+.picker-card { position: relative; border: 0; padding: 0; border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 6px 24px rgba(20, 30, 60, .14); cursor: pointer; text-align: left; transition: transform .2s ease, box-shadow .2s ease; }
+.picker-card:hover, .picker-card:focus-visible { transform: translateY(-3px); box-shadow: 0 12px 32px rgba(20, 30, 60, .22), var(--focus); }
+.picker-art svg { display: block; width: 100%; height: auto; }
+.picker-text { padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 4px; }
+.picker-text strong { font-size: 1.15rem; }
+.picker-text span { color: var(--soft); }
+.pk-space .picker-text { background: #0b1222; color: #e7f1ff; } .pk-space .picker-text span { color: #9fb6d8; }
+.pk-journal .picker-text { background: #f1e7cc; color: #2b2118; font-family: "IM Fell English", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; } .pk-journal .picker-text span { color: #5c4a35; }
+.pk-map .picker-text { background: #e9dcb8; color: #3b2816; font-family: "IM Fell English", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; } .pk-map .picker-text span { color: #5f4a30; }
+.picker-current { position: absolute; top: 10px; right: 10px; background: #1f8a5b; color: #fff; font-size: .8rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+
+/* ---------- question panel structure (all worlds) */
+.q-panel { display: flex; flex-direction: column; gap: 12px; }
+.q-skill { font-size: .85rem; opacity: .8; }
+.q-prompt { font-size: 1.15rem; line-height: 1.5; }
+.q-display { border-radius: 10px; padding: 10px; overflow-x: auto; }
+.q-display .diagram svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+.q-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.q-actions .w-btn { flex: 1 1 150px; }
+.q-feedback:empty { display: none; }
+.help-msg { font-weight: 700; margin-bottom: 4px; }
+.worked { margin-top: 8px; padding: 10px; border-radius: 10px; }
+.worked-label { font-size: .8rem; opacity: .75; margin-bottom: 4px; }
+.steps { margin: 6px 0 0; padding-left: 1.3em; }
+.steps li + li { margin-top: 4px; }
+.special { margin-top: 8px; font-weight: 650; }
+.w-btn { appearance: none; cursor: pointer; font: inherit; min-height: 48px; padding: 10px 18px; touch-action: manipulation; }
+.w-btn:disabled { opacity: .45; cursor: not-allowed; }
+.w-btn.small { min-height: 38px; padding: 6px 12px; font-size: .9rem; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.hidden { display: none !important; }
+.tiny { font-size: .85rem; opacity: .85; margin: 4px 0; }
+
+/* Calculator inside worlds keeps its own simple look; worlds tint it. */
+.calc-btn { flex: 0 1 auto !important; }
+
+/* Reduced motion: everything still works, nothing moves on its own. */
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+@media (prefers-reduced-motion: reduce) { html:not(.full-motion) *, html:not(.full-motion) *::before, html:not(.full-motion) *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; } }
