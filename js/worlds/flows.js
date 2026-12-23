@@ -11,6 +11,7 @@ export function friendlyError(e) {
   if (e instanceof ApiError) {
     if (e.code === "offline") return e.message;
     if (e.code === "signed_out") return "You were signed out. Please sign in again.";
+    if (e.code === "no_skill") return "There's nothing to practise here yet. Your teacher needs to open these questions first.";
     if (e.message && e.message !== e.code && e.status < 500) return e.message;
   }
   return "Something went wrong. Please try again.";
@@ -144,7 +145,7 @@ export async function runRound(app, opts, meta = {}) {
   let plan;
   try { plan = await call("practice", { action: "plan", ...opts }); } catch (e) {
     if (e.code === "signed_out") return;
-    frame.status(e.code === "no_skill" ? "There's nothing to practise here yet." : friendlyError(e), true);
+    frame.status(friendlyError(e), true);
     return;
   }
   const queue = [];
