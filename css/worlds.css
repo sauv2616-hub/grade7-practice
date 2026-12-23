@@ -47,3 +47,5 @@ body.picker { background: radial-gradient(1200px 600px at 50% -10%, #e9eefb, #f4
 @media (prefers-reduced-motion: reduce) { html:not(.full-motion) *, html:not(.full-motion) *::before, html:not(.full-motion) *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; } }
 
 .picker-img { display: block; width: 100%; aspect-ratio: 300 / 160; object-fit: cover; }
+
+.no-practice { position: fixed; z-index: 50; left: 50%; top: 12px; transform: translateX(-50%); max-width: min(560px, 92vw); padding: 12px 18px; border-radius: 10px; background: #fff6d6; color: #3b2d00; box-shadow: 0 6px 20px rgba(0, 0, 0, .35); font: 600 1rem/1.4 system-ui, sans-serif; text-align: center; }
