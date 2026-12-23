@@ -108,7 +108,7 @@ function showSignIn(note) {
     e.preventDefault();
     err.textContent = "";
     const n = id.value.trim(), p = pin.value.trim();
-    if (!/^\d{1,3}$/.test(n) || +n < 1 || +n > 120) { err.textContent = "Type your ID number (1 to 120)."; id.focus(); return; }
+    if (!/^\d{1,3}$/.test(n) || +n < 0 || +n > 120) { err.textContent = "Type your ID number (1 to 120)."; id.focus(); return; }
     if (!/^\d{6}$/.test(p)) { err.textContent = "Your PIN has 6 digits."; pin.focus(); return; }
     btn.disabled = true;
     try {
