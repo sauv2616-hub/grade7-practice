@@ -87,6 +87,20 @@ export const sound = (() => {
     rustle: () => noise(0.45, { freq: 1300, q: 0.4, vol: 0.1 }),
     seal: () => { tone(120, 0.2, { vol: 0.22, slide: -50 }); noise(0.12, { freq: 900, vol: 0.08, type: "lowpass" }); },
     horn: () => { tone(220, 0.6, { type: "sawtooth", vol: 0.04 }); tone(330, 0.6, { type: "sawtooth", vol: 0.03, delay: 0.05 }); },
+    // Deep Sea
+    ping: () => { tone(1180, 1.1, { vol: 0.09, slide: -60 }); tone(1180, 0.9, { vol: 0.03, slide: -60, delay: 0.42 }); },
+    clunk: () => { tone(120, 0.12, { vol: 0.14, slide: -40 }); noise(0.05, { freq: 900, vol: 0.05, type: "lowpass" }); },
+    whale: () => { tone(150, 1.7, { vol: 0.09, slide: 120 }); tone(250, 1.5, { vol: 0.06, slide: -110, delay: 1.4 }); },
+    // Wizarding Academy
+    quill: () => { noise(0.09, { freq: 3400, vol: 0.05, type: "bandpass" }); noise(0.07, { freq: 2600, vol: 0.04, type: "bandpass", delay: 0.09 }); },
+    doors: () => { tone(82, 0.6, { vol: 0.09, slide: -20 }); noise(0.35, { freq: 420, vol: 0.05, type: "lowpass" }); },
+    spell: () => { [659, 831, 988, 1319, 1661].forEach((f, i) => tone(f, 0.7, { vol: 0.045, delay: i * 0.07 })); },
+    bells: () => { [392, 523, 659, 784].forEach((f, i) => { tone(f, 1.8, { vol: 0.07, delay: i * 0.22 }); tone(f * 2.76, 0.8, { vol: 0.018, delay: i * 0.22 }); }); },
+    // Forester's Field Guide
+    leaf: () => { noise(0.14, { freq: 1800, vol: 0.06, type: "bandpass" }); },
+    steps: () => { [0, 0.24, 0.48].forEach((d) => noise(0.1, { freq: 700, vol: 0.06, type: "lowpass", delay: d })); },
+    chirp: () => { [[2600, 0], [3100, 0.12], [2900, 0.22], [3500, 0.34]].forEach(([f, d]) => tone(f, 0.1, { vol: 0.045, slide: 420, delay: d })); },
+    dawn: () => { [294, 370, 440, 587].forEach((f, i) => tone(f, 1.3, { type: "triangle", vol: 0.055, delay: i * 0.18 })); [2900, 3300, 3000].forEach((f, i) => tone(f, 0.09, { vol: 0.03, slide: 380, delay: 0.9 + i * 0.13 })); },
     // shared
     unlock: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, { type: "triangle", vol: 0.08, delay: i * 0.09 })); },
   };
@@ -96,8 +110,17 @@ export const sound = (() => {
     const g = c.createGain(); g.gain.value = 0; g.connect(master);
     g.gain.linearRampToValueAtTime(kind === "space" ? 0.06 : 0.035, c.currentTime + 2);
     const nodes = [];
-    if (kind === "space") {
+    if (kind === "sea") {
+      const n = c.createBufferSource(), len = c.sampleRate * 4, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+      let last = 0; for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3; }
+      n.buffer = buf; n.loop = true; const f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 170; n.connect(f); f.connect(g); n.start(); nodes.push(n);
+      for (const q of [48, 48.4]) { const o = c.createOscillator(); o.frequency.value = q; o.connect(g); o.start(); nodes.push(o); }
+    } else if (kind === "space") {
       for (const f of [55, 55.6, 110.3]) { const o = c.createOscillator(); o.type = "sine"; o.frequency.value = f; o.connect(g); o.start(); nodes.push(o); }
+    } else if (kind === "academy") {
+      for (const [q, v] of [[98, 0.5], [147, 0.32], [196.4, 0.2]]) { const o = c.createOscillator(), h = c.createGain(); o.type = "sine"; o.frequency.value = q; h.gain.value = v; o.connect(h); h.connect(g); o.start(); nodes.push(o); }
+      const chime = setInterval(() => { if (Math.random() < 0.55) tone([784, 988, 1175, 1319, 1568][Math.floor(Math.random() * 5)], 2.4, { vol: 0.014 }); }, 5200), crackle = setInterval(() => { if (Math.random() < 0.6) noise(0.02, { freq: 1700, vol: 0.02, type: "bandpass" }); }, 420);
+      nodes.push({ stop: () => { clearInterval(chime); clearInterval(crackle); } });
     } else {
       const n = c.createBufferSource(), len = c.sampleRate * 3, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
       let last = 0; for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3; }
@@ -163,6 +186,18 @@ export function likelyNext(skills, subject) {
 // ------------------------------------------------------------------ battle words (call signs: never names)
 
 export const SIGNS = {
+  wizard: [
+    ["Amber", "Candle", "Silver", "Ember", "Moonlit", "Velvet", "Gilded", "Hidden", "Ivory", "Midnight", "Scarlet", "Verdant", "Whispering", "Starlit", "Copper", "Winding", "Hollow", "Radiant", "Quiet", "Azure", "Burgundy", "Dusky", "Lantern", "Marble"],
+    ["Scholar", "Scribe", "Archivist", "Seer", "Inkwell", "Quill", "Rune", "Oracle", "Tome", "Keeper", "Gargoyle", "Lynx", "Raven", "Hare", "Moth", "Spire", "Sigil", "Cipher", "Alchemist", "Astronomer", "Binder", "Chronicler", "Illuminator", "Stag"],
+  ],
+  forest: [
+    ["Mossy", "Golden", "Misty", "Quiet", "Sunlit", "Tall", "Amber", "Dappled", "Early", "Hidden", "Northern", "Rainy", "Rustling", "Shady", "Silver", "Southern", "Sturdy", "Swift", "Wandering", "Wild", "Windy", "Woodland", "Autumn", "Spring"],
+    ["Cedar", "Fern", "Heron", "Marten", "Oak", "Owl", "Pine", "Sparrow", "Birch", "Beaver", "Chickadee", "Dragonfly", "Elk", "Finch", "Fox", "Hemlock", "Lynx", "Maple", "Moose", "Otter", "Tamarack", "Trout", "Warbler", "Wren"],
+  ],
+  sea: [
+    ["Abyss", "Coral", "Kelp", "Pearl", "Current", "Harbour", "Lantern", "Nautilus", "Sounding", "Trench", "Tidal", "Beacon", "Cobalt", "Driftwood", "Fathom", "Glacier", "Lagoon", "Marlin", "Meridian", "Plankton", "Reef", "Saltwater", "Sonar", "Undertow"],
+    ["Diver", "Pilot", "Orca", "Manta", "Seahorse", "Octopus", "Narwhal", "Turtle", "Dolphin", "Otter", "Barracuda", "Urchin", "Starfish", "Cuttlefish", "Heron", "Lobster", "Osprey", "Puffin", "Seal", "Squid", "Tern", "Walrus", "Whale", "Wrasse"],
+  ],
   space: [
     ["NOVA", "ASTRA", "COMET", "ION", "QUASAR", "VEGA", "ORION", "LYRA", "PULSAR", "SOLAR", "NEBULA", "ZENITH", "AURORA", "CINDER", "HALO", "RIGEL", "TITAN", "VECTOR", "ECHO", "FLARE", "ATLAS", "POLARIS", "SIRIUS", "KESTREL"],
     ["FALCON", "WRAITH", "LANCER", "RANGER", "HERON", "SPARROW", "MANTIS", "PHOENIX", "RAVEN", "OTTER", "LYNX", "VIPER", "WOLF", "DRIFT", "ARROW", "KITE", "COMPASS", "BEACON", "FOX", "HAWK", "STAG", "ORCA", "SWIFT", "MERLIN"],
@@ -188,6 +223,50 @@ export const MESSAGES = ["Good luck!", "Nice one!", "Well played!", "Great battl
 export const CATEGORY_OF = (k) => ["a", "b", "c"][(k - 1) % 3];
 
 export const REWARDS = {
+  wizard: {
+    cats: { a: "Binding", b: "Candle flame", c: "Seal" },
+    looks: ["Book of beginnings", "Scholar's book", "Grand book of spells"],
+    items: [
+      null,
+      { name: "Emerald leather", color: "#1f6b4a" }, { name: "Gold flame", color: "#ffd060" }, { name: "Raven", glyph: "raven" },
+      { name: "Midnight leather", color: "#26407e" }, { name: "Rose flame", color: "#ff8f9c" }, { name: "Key", glyph: "key" },
+      { name: "Ivory vellum", color: "#d8caa8" }, { name: "Violet flame", color: "#b48cff" }, { name: "Moon", glyph: "moon" },
+      { name: "Plum velvet", color: "#6b3470" }, { name: "Green flame", color: "#6ff0a8" }, { name: "Seven Stars", glyph: "stars" },
+    ],
+    base: { a: { name: "Burgundy leather", color: "#8a2b36" }, b: { name: "Warm flame", color: "#ffb45c" }, c: { name: "None", glyph: null } },
+  },
+  forest: {
+    cats: { a: "Journal cover", b: "Ribbon", c: "Cover stamp" },
+    looks: ["Pocket journal", "Expedition journal", "Master journal"],
+    items: [
+      null,
+      { name: "Moss green", color: "#4d6b34" }, { name: "Gold ribbon", color: "#d9a93a" }, { name: "Oak Leaf", glyph: "oak" },
+      { name: "River slate", color: "#4a626c" }, { name: "Cream ribbon", color: "#eadcb8" }, { name: "Paw Print", glyph: "paw" },
+      { name: "Birch bark", color: "#c9b994" }, { name: "Blue ribbon", color: "#3f6f9c" }, { name: "Feather", glyph: "feather" },
+      { name: "Maple red", color: "#9c3b24" }, { name: "Fern ribbon", color: "#5f8f45" }, { name: "Pine", glyph: "pine" },
+    ],
+    base: { a: { name: "Saddle leather", color: "#7a4a26" }, b: { name: "Red ribbon", color: "#a8322a" }, c: { name: "None", glyph: null } },
+  },
+  sea: {
+    cats: { a: "Hull paint", b: "Lamp glass", c: "Hull emblem" },
+    looks: ["Survey sub", "Expedition sub", "Trench sub"],
+    items: [
+      null,
+      { name: "Signal Yellow", color: "#d9a514" },
+      { name: "Clear White lamp", color: "#fff4e2" },
+      { name: "Nautilus", glyph: "nautilus" },
+      { name: "Polar White", color: "#cfd8d8" },
+      { name: "Candle lamp", color: "#ffb45c" },
+      { name: "Anchor", glyph: "anchor" },
+      { name: "Kelp Green", color: "#2f6b48" },
+      { name: "Rose lamp", color: "#ffb0a0" },
+      { name: "Manta", glyph: "manta" },
+      { name: "Midnight", color: "#1d3358" },
+      { name: "Gold lamp", color: "#ffd060" },
+      { name: "Compass Star", glyph: "star" },
+    ],
+    base: { a: { name: "Rescue Orange", color: "#d9571b" }, b: { name: "Warm lamp", color: "#ffd9a0" }, c: { name: "None", glyph: null } },
+  },
   space: {
     cats: { a: "Paint", b: "Engine glow", c: "Insignia" },
     looks: ["Scout", "Explorer", "Voyager"],
@@ -310,7 +389,7 @@ export function loadCss(name) {
   if (document.querySelector(`link[data-world="${name}"]`)) return Promise.resolve();
   return new Promise((res) => {
     const l = document.createElement("link");
-    l.rel = "stylesheet"; l.href = `css/${name}.css`; l.dataset.world = name;
+    l.rel = "stylesheet"; l.href = `css/${name}.css?v=202612251759`; l.dataset.world = name;
     l.onload = () => res(); l.onerror = () => res();
     document.head.append(l);
   });

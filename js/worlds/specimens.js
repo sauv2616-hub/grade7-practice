@@ -2,7 +2,7 @@
 //   stage 0: a faint pencil outline (not observed yet)    stage 1: a pencil sketch
 //   stage 2: a detailed ink drawing with hatching          stage 3: a finished watercolour
 // All drawn here from simple geometry, in one consistent ink-and-wash style. viewBox 0 0 100 100.
-import { hashStr, seeded } from "./core.js";
+import { hashStr, seeded } from "./core.js?v=202612251759";
 
 const f = (n) => n.toFixed(1);
 
