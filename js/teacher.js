@@ -1,8 +1,8 @@
 // Teacher screens: sign in / first-time setup, dashboard, students, marking queue, question review, settings and export.
-import { call, currentSession, passwordSignIn, setSignedOutHandler, signOut } from "./api.js";
-import { clear, el } from "./dom.js";
-import { drawGraph } from "./shared/charts.js";
-import { mountWidget } from "./widgets/index.js";
+import { call, currentSession, passwordSignIn, setSignedOutHandler, signOut } from "./api.js?v=202612251759";
+import { clear, el } from "./dom.js?v=202612251759";
+import { drawGraph } from "./shared/charts.js?v=202612251759";
+import { mountWidget } from "./widgets/index.js?v=202612251759";
 
 const app = document.getElementById("app");
 const topbar = document.getElementById("topbar");

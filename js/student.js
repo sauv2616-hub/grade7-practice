@@ -1,19 +1,23 @@
 // Student app: sign in, choose a world, then everything happens inside that world.
-// Three worlds (Deep Space, Explorer's Field Journal, Adventure Map) present exactly the same learning:
+// Four worlds (Deep Sea, Outer Space, Wizarding Academy, Forester's Field Guide) present exactly the same learning:
 // the same questions, help, ladder, rewards, battles and class goal. Only the look and movement differ.
 // Students never see a grade, level, score, percent, rank or count.
-import { activity, call, currentSession, setSignedOutHandler, signOut, storeSession } from "./api.js";
-import { clear, el } from "./dom.js";
-import { friendlyError, runBattle, runPlacement, runRound } from "./worlds/flows.js";
-import { getPrefs, setPref, sound } from "./worlds/core.js";
-import { artImg } from "./worlds/art.js";
+import { activity, call, currentSession, setSignedOutHandler, signOut, storeSession } from "./api.js?v=202612251759";
+import { clear, el } from "./dom.js?v=202612251759";
+import { friendlyError, runBattle, runPlacement, runRound } from "./worlds/flows.js?v=202612251759";
+import { getPrefs, setPref, sound } from "./worlds/core.js?v=202612251759";
 
 const root = document.getElementById("root");
 const WORLDS = {
-  space: { name: "Deep Space", line: "Command your own ship across a vast galaxy.", load: () => import("./worlds/space.js") },
-  journal: { name: "Explorer's Field Journal", line: "Fill a naturalist's journal with your discoveries.", load: () => import("./worlds/journal.js") },
-  map: { name: "Adventure Map", line: "Chart a forgotten realm, one quest at a time.", load: () => import("./worlds/map.js") },
+  sea: { name: "Deep Sea", line: "Take a research sub into water nobody has mapped.", enter: "Dive in", load: () => import("./worlds/sea.js?v=202612251759") },
+  space: { name: "Outer Space", line: "Fly between planets and light up their dark sides.", enter: "Launch", load: () => import("./worlds/cosmos.js?v=202612251759") },
+  wizard: { name: "Wizarding Academy", line: "Wake a sleeping library, one chamber at a time.", enter: "Step inside", load: () => import("./worlds/academy.js?v=202612251759") },
+  forest: { name: "Forester’s Field Guide", line: "Draw what you find, and watch it come alive.", enter: "Set out", load: () => import("./worlds/forest.js?v=202612251759") },
+  // Put away: students who had this world choose a new one the next time they sign in. All progress stays.
+  map: { name: "Adventure Map", line: "Chart a forgotten realm, one quest at a time.", hidden: true, load: () => import("./worlds/map.js?v=202612251759") },
 };
+/** The forest took over from the first field journal, so its students carry straight on. */
+const MOVED = { journal: "forest" };
 
 const app = {
   data: null,
@@ -84,7 +88,7 @@ setSignedOutHandler((why) => {
 // ------------------------------------------------------------------ sign in (before a world is chosen)
 
 function plainShell() {
-  document.body.className = "plain";
+  document.body.className = "plain gate";
   clear(root);
   const main = el("main", { class: "wrap", id: "app", tabindex: "-1" });
   root.append(el("header", { class: "topbar" }, el("div", { class: "brand" }, el("span", { class: "dot", "aria-hidden": "true" }), "Practice")), main);
@@ -124,48 +128,42 @@ function showSignIn(note) {
       pin.focus();
     }
   });
-  main.append(form);
+  main.append(form, el("p", { class: "gate-foot" }, el("a", { href: "credits.html" }, "Credits")));
   id.focus();
 }
 
 // ------------------------------------------------------------------ choosing a world
 
-function worldPreview(key) {
-  // Small drawings so each choice already looks like its world.
-  const stars = Array.from({ length: 40 }, (_, i) => `<circle cx="${(i * 73) % 300}" cy="${(i * 37) % 160}" r="${i % 5 === 0 ? 1.2 : 0.6}" fill="#fff" opacity="${0.4 + (i % 3) * 0.2}"/>`).join("");
-  const art = {
-    space: `<svg viewBox="0 0 300 160" aria-hidden="true"><defs><radialGradient id="pv-p" cx=".35" cy=".35"><stop offset="0" stop-color="#8fd3ff"/><stop offset=".55" stop-color="#2459b8"/><stop offset="1" stop-color="#0a1633"/></radialGradient><radialGradient id="pv-n" cx=".5" cy=".5"><stop offset="0" stop-color="#d0368a" stop-opacity=".55"/><stop offset="1" stop-color="#d0368a" stop-opacity="0"/></radialGradient></defs><rect width="300" height="160" fill="#04060f"/><ellipse cx="230" cy="40" rx="90" ry="50" fill="url(#pv-n)"/>${stars}<circle cx="110" cy="100" r="58" fill="url(#pv-p)"/><ellipse cx="110" cy="100" rx="95" ry="16" fill="none" stroke="#9cc7ff" stroke-opacity=".55" stroke-width="3" transform="rotate(-14 110 100)"/><path d="M232 112l26 -6-26-6-8 6z" fill="#cfd8e6"/><circle cx="222" cy="106" r="3" fill="#3ff2ff"/></svg>`,
-    journal: `<svg viewBox="0 0 300 160" aria-hidden="true"><rect width="300" height="160" fill="#5a3b24"/><rect x="22" y="14" width="256" height="134" rx="6" fill="#3d2616"/><rect x="30" y="18" width="118" height="124" fill="#f1e7cc"/><rect x="152" y="18" width="118" height="124" fill="#efe3c4"/><path d="M150 18v124" stroke="#c9b68e" stroke-width="3"/><g fill="none" stroke="#2b2118" stroke-width="1.2"><path d="M60 110c10-30 30-50 60-60M70 98c-8-6-14-4-18 0M80 86c-8-8-16-6-20-2M92 74c-6-8-14-8-18-4M104 64c-4-8-12-10-16-6"/><path d="M200 60c18-20 44-10 40 14-4 22-34 30-46 14-10-14 4-30 20-26 12 4 12 18 2 20"/></g><path d="M205 60c18-20 44-10 40 14" fill="none" stroke="#b18b4b" stroke-width="5" opacity=".35"/><text x="168" y="120" font-family="Georgia,serif" font-style="italic" font-size="11" fill="#2b2118">Nautilus</text><rect x="44" y="118" width="64" height="16" fill="#8e3b2a" opacity=".85" transform="rotate(-4 76 126)"/><text x="52" y="130" font-family="Georgia,serif" font-size="9" fill="#f1e7cc" transform="rotate(-4 76 126)">SET OUT</text></svg>`,
-    map: `<svg viewBox="0 0 300 160" aria-hidden="true"><rect width="300" height="160" fill="#e9dcb8"/><path d="M30 40c30-26 90-30 130-16s90 4 110 30-6 70-40 84-100 10-140 0S4 70 30 40z" fill="#efe4c4" stroke="#3b2816" stroke-width="1.4"/><g fill="#efe4c4" stroke="#3b2816" stroke-width="1.1">${[[150, 70], [166, 66], [182, 72], [198, 66]].map(([x, y]) => `<path d="M${x - 11} ${y + 12}L${x} ${y - 10}L${x + 11} ${y + 12}"/>`).join("")}</g><g fill="#66753c" stroke="#3b2816" stroke-width=".6">${[[60, 80], [70, 86], [80, 78], [66, 94], [88, 90], [76, 100]].map(([x, y]) => `<path d="M${x} ${y - 8}l5 10h-10z"/>`).join("")}</g><path d="M40 120c30-10 50 6 80 -4s60 8 90-2" fill="none" stroke="#3d6478" stroke-width="2"/><g transform="translate(230 110)"><path d="M-8 12v-18h16v18" fill="#efe4c4" stroke="#3b2816"/><path d="M-10 -6l10-10 10 10" fill="#8e2f1f" stroke="#3b2816"/></g><path d="M120 120 L150 100 L190 90" fill="none" stroke="#8e2f1f" stroke-dasharray="3 4" stroke-width="1.5"/><text x="150" y="30" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="13" fill="#3b2816">The Forgotten Realm</text></svg>`,
-  };
-  return art[key];
-}
-
+/** Every world is a doorway: a still from its own scene, which starts to move when a student looks at it. */
 function showWorldPicker(changing) {
-  const main = plainShell();
-  document.body.className = "plain picker";
-  const h = el("div", { class: "picker-head" },
-    el("h1", {}, changing ? "Choose a world" : "Choose your world"),
-    el("p", { class: "muted" }, "Your practice is the same in every world. Pick the one you like best. You can change it any time."));
-  const grid = el("div", { class: "picker-grid" });
+  document.body.className = "picker";
+  clear(root);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches || getPrefs().motion === "reduce";
+  const doors = el("div", { class: "pk-doors" }), err = el("p", { class: "pk-error", role: "alert" });
   for (const [key, w] of Object.entries(WORLDS)) {
-    const card = el("button", { class: `picker-card pk-${key}`, type: "button", "aria-label": `${w.name}. ${w.line}` });
-    const art = el("div", { class: "picker-art" });
-    const painted = artImg(`picker.${key}`, { cls: "picker-img", fallback: () => { art.innerHTML = worldPreview(key); return null; } });
-    if (painted) art.append(painted); else art.innerHTML = worldPreview(key);
-    card.append(art, el("div", { class: "picker-text" }, el("strong", {}, w.name), el("span", {}, w.line)));
-    if (app.data?.world === key) card.append(el("span", { class: "picker-current" }, "Your world now"));
-    card.addEventListener("click", async () => {
-      grid.querySelectorAll("button").forEach((b) => (b.disabled = true));
-      try { await app.setWorld(key); } catch (e) {
-        grid.querySelectorAll("button").forEach((b) => (b.disabled = false));
-        main.append(el("p", { class: "error" }, friendlyError(e)));
-      }
+    if (w.hidden) continue;
+    const here = changing && app.data?.world === key;
+    const door = el("button", { class: `pk-door pk-${key}`, type: "button" },
+      el("img", { class: "pk-art", src: `art/picker/${key}.webp?v=202612251759`, alt: "" }),
+      el("span", { class: "pk-text" }, el("strong", {}, w.name), el("span", { class: "pk-line" }, w.line), el("em", {}, here ? "Your world now" : w.enter)));
+    let film = null;
+    const play = () => {
+      if (still) return;
+      if (!film) { film = el("video", { class: "pk-art pk-film", src: `art/picker/${key}.webm?v=202612251759`, "aria-hidden": "true" }); Object.assign(film, { muted: true, playsInline: true }); film.addEventListener("playing", () => film.classList.add("on")); film.addEventListener("timeupdate", () => { if (film.currentTime > 7) film.classList.remove("on"); }); film.addEventListener("ended", () => { if (door.matches(":hover, :focus-visible")) { film.currentTime = 0; film.play().catch(() => {}); } }); door.querySelector("img").after(film); }
+      film.play().catch(() => {});
+    };
+    const rest = () => { film?.classList.remove("on"); film?.pause(); };
+    door.addEventListener("pointerenter", play); door.addEventListener("focus", play); door.addEventListener("pointerleave", rest); door.addEventListener("blur", rest);
+    door.addEventListener("click", async () => {
+      const all = doors.querySelectorAll("button"); all.forEach((b) => (b.disabled = true)); err.textContent = ""; door.classList.add("chosen");
+      try { await app.setWorld(key); } catch (e) { all.forEach((b) => (b.disabled = false)); door.classList.remove("chosen"); err.textContent = friendlyError(e); }
     });
-    grid.append(card);
+    doors.append(door);
   }
-  main.append(h, grid);
-  if (changing && app.data?.world) main.append(el("p", { style: "text-align:center" }, el("button", { class: "btn ghost", type: "button", onclick: () => enterWorld(app.data.world) }, "Keep my world")));
+  root.append(el("main", { class: "pk", id: "app" },
+    el("div", { class: "pk-head" }, el("h1", {}, changing ? "Choose a world" : "Choose your world"), el("p", {}, "Your practice and progress are the same in all of them, and you can switch any time."), err,
+      changing && WORLDS[app.data?.world] && !WORLDS[app.data.world].hidden ? el("button", { class: "pk-keep", type: "button", onclick: () => enterWorld(app.data.world) }, "Keep my world") : null),
+    doors));
 }
 
 // ------------------------------------------------------------------ entering a world
@@ -208,7 +206,8 @@ async function start() {
     m.append(el("p", { class: "error" }, friendlyError(e)), el("button", { class: "btn", onclick: start }, "Try again"));
     return;
   }
-  if (!app.data.world) return showWorldPicker(false);
+  app.data.world = MOVED[app.data.world] ?? app.data.world;
+  if (!WORLDS[app.data.world] || WORLDS[app.data.world].hidden) return showWorldPicker(false);
   enterWorld(app.data.world);
 }
 
