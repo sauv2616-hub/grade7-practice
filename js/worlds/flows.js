@@ -1,11 +1,11 @@
 // The learning flows, shared by all three worlds: a practice round, the placement check and battles.
 // Each world supplies only the look (a "frame" to put questions in, help notes, effects). The questions,
 // help, marking and ladder are the same everywhere, so no world is easier or harder than another.
-import { ApiError, call } from "../api.js";
-import { announce, clear, el } from "../dom.js";
-import { mountWidget } from "../widgets/index.js";
-import { calculatorTool } from "../calculator.js";
-import { pause, sound } from "./core.js";
+import { ApiError, call } from "../api.js?v=202612251759";
+import { announce, clear, el } from "../dom.js?v=202612251759";
+import { mountWidget } from "../widgets/index.js?v=202612251759";
+import { calculatorTool } from "../calculator.js?v=202612251759";
+import { pause, sound } from "./core.js?v=202612251759";
 
 export function friendlyError(e) {
   if (e instanceof ApiError) {
