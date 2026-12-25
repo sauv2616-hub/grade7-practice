@@ -2,7 +2,7 @@
 // each long side. Prism: choose the size of each face. The net is drawn to scale as it is built.
 // Response (cylinder): { length, width, radius, top, bottom } where top/bottom are "top-edge", "bottom-edge" or "none".
 // Response (prism): { faces: [[w, h], ...] }.
-import { el, svgEl } from "../dom.js";
+import { el, svgEl } from "../dom.js?v=202612251759";
 
 export function mount(root, cfg) {
   return cfg.kind === "prism" ? prism(root, cfg) : cylinder(root, cfg);

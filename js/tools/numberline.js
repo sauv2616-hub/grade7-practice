@@ -2,7 +2,7 @@
 //   points     - place labelled points (tap a label, then tap the line; drag or use arrow keys to adjust)
 //   inequality - set a boundary point, open/closed circle, and a direction to shade
 // Response: points -> [values in label order]; inequality -> { at, closed, dir }.
-import { el, svgEl } from "../dom.js";
+import { el, svgEl } from "../dom.js?v=202612251759";
 
 const W = 640, H = 150, PAD = 34, Y = 95;
 
