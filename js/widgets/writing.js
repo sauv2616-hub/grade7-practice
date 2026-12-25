@@ -1,7 +1,7 @@
 // Open writing (2–4 sentences). Layer 2: a free rule-based spelling and grammar checker (Harper) that runs in the
 // browser; its suggestions only guide the student. Layer 3: a self-check list. Layer 4: the teacher queue (server).
-import { el } from "../dom.js";
-import { lintText } from "../harper.js";
+import { el } from "../dom.js?v=202612251759";
+import { lintText } from "../harper.js?v=202612251759";
 
 export function mountWriting(root, w) {
   const ta = el("textarea", { class: "text", rows: "5", maxlength: "600", "aria-label": "Your writing", spellcheck: "true", lang: "en-CA", placeholder: `Write ${w.minSentences} to ${w.maxSentences} sentences.` });
