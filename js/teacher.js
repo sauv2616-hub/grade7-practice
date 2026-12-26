@@ -1,8 +1,8 @@
 // Teacher screens: sign in / first-time setup, dashboard, students, marking queue, question review, settings and export.
-import { call, currentSession, passwordSignIn, setSignedOutHandler, signOut } from "./api.js?v=202612252156";
-import { clear, el } from "./dom.js?v=202612252156";
-import { drawGraph } from "./shared/charts.js?v=202612252156";
-import { mountWidget } from "./widgets/index.js?v=202612252156";
+import { call, currentSession, passwordSignIn, setSignedOutHandler, signOut } from "./api.js?v=202612252317";
+import { clear, el } from "./dom.js?v=202612252317";
+import { drawGraph } from "./shared/charts.js?v=202612252317";
+import { mountWidget } from "./widgets/index.js?v=202612252317";
 
 const app = document.getElementById("app");
 const topbar = document.getElementById("topbar");
@@ -412,6 +412,27 @@ async function preview(skill, grade, difficulty) {
 
 // ------------------------------------------------------------------ settings and export
 
+/**
+ * Google Sheets without linking a Google account to this site: the table is copied, and a blank sheet opens in the
+ * teacher's own account to paste it into.
+ */
+async function sheetBox(period, label) {
+  const body = el("div", { class: "stack" }, el("p", { class: "muted" }, "Getting the table ready…")), box = modal("Open in Google Sheets", body); let r;
+  try { r = await call("teacher", { action: "export_csv", period }); } catch (e) { clear(body).append(el("p", { class: "error" }, errText(e))); return; }
+  if (!box.isConnected) return;
+  // a cell that starts like a formula is kept as plain text, and a tab or new line can't break the columns
+  const cell = (v) => { const t = String(v).replace(/[\t\r\n]+/g, " "); return /^[=+\-@]/.test(t) && !/^-?\d/.test(t) ? "'" + t : t; }, lines = [...r.table.map((x) => x.map(cell)), [], [cell(r.note)]];
+  const table = document.createElement("table"); r.table.forEach((x, n) => { const tr = table.insertRow(); x.forEach((v) => { const c = n ? tr.insertCell() : tr.appendChild(document.createElement("th")); c.textContent = cell(v); }); }); table.insertRow(); table.insertRow().insertCell().textContent = cell(r.note);
+  const text = lines.map((x) => x.join("\t")).join("\n"), keys = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ V" : "Ctrl + V", msg = el("p", { class: "small", role: "status" });
+  const go = el("button", { class: "btn", type: "button", onclick: async () => {
+    try {
+      if (globalThis.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([table.outerHTML], { type: "text/html" }), "text/plain": new Blob([text], { type: "text/plain" }) })]); else await navigator.clipboard.writeText(text);
+    } catch { msg.textContent = "This browser didn't allow copying. Close this and use Download CSV; in Google Sheets choose File, then Import."; return; }
+    msg.textContent = `Copied. In the new sheet, press ${keys}.`; window.open("https://sheets.new", "_blank", "noopener");
+  } }, "Copy and open a new sheet");
+  clear(body).append(el("p", {}, `${label}: ${r.table.length - 1} ${r.table.length === 2 ? "student" : "students"}.`), el("ol", { class: "steps" }, el("li", {}, "Click the button. It copies the table and opens a blank Google Sheet."), el("li", {}, `Click the first cell (A1) and press ${keys}.`)), el("div", { class: "row" }, go), msg, el("p", { class: "small muted" }, "The sheet is made in whichever Google account you're signed in to. This site never connects to your account.")); go.focus();
+}
+
 async function viewSettings(root) {
   root.append(el("p", { class: "muted" }, "Loading…"));
   let s;
@@ -434,8 +455,8 @@ async function viewSettings(root) {
     setting("special_message_every", "At most one special message every … questions", "Kind feedback appears after every answer; special messages are rarer."));
   const period = el("select", { class: "text", style: "max-width:180px", "aria-label": "Export period" }, el("option", { value: "year" }, "School year"), el("option", { value: "month" }, "This month"), el("option", { value: "week" }, "This week"));
   const exp = el("div", { class: "card stack", style: "margin-top:12px" }, el("h2", {}, "Export and backup"),
-    el("p", { class: "small muted" }, "The CSV has: ID, class, hours, questions, accuracy, estimates, strongest and weakest skills, last active. It opens in Excel and Google Sheets. Match IDs to names in your own spreadsheet."),
-    el("div", { class: "row" }, period, el("button", { class: "btn", type: "button", onclick: async () => { const r = await call("teacher", { action: "export_csv", period: period.value }); download(r.filename, r.csv, "text/csv;charset=utf-8"); } }, "Download CSV"),
+    el("p", { class: "small muted" }, "One row per student: ID, class, hours, questions, accuracy, estimates, strongest and weakest skills, last active. There are no names in it; match IDs to names in your own spreadsheet."),
+    el("div", { class: "row" }, period, el("button", { class: "btn", type: "button", onclick: () => sheetBox(period.value, period.selectedOptions[0].textContent) }, "Open in Google Sheets"), el("button", { class: "btn ghost", type: "button", onclick: async () => { const r = await call("teacher", { action: "export_csv", period: period.value }); download(r.filename, r.csv, "text/csv;charset=utf-8"); } }, "Download CSV"),
       el("button", { class: "btn ghost", type: "button", onclick: async () => { const r = await call("teacher", { action: "backup" }); download(r.filename, r.json, "application/json"); } }, "Download full backup (JSON)")));
   const codeCard = el("div", { class: "card stack", style: "margin-top:12px" }, el("h2", {}, "Teacher code"),
     el("p", { class: "small muted" }, "Anyone with the teacher code can make a teacher account (on the sign-in page: Set up your teacher account). Share it only with teachers. If it gets out, make a new one: the old code stops working at once, and existing teacher accounts keep working."),
@@ -466,16 +487,24 @@ async function viewSettings(root) {
         el("button", { class: "btn small ghost", type: "button", onclick: () => confirmBox(`Start a new class goal for ${c.code}? The class's picture starts again from the beginning.`, "Start a new goal", async () => { try { await call("teacher", { action: "class_shared_goal_set", class_code: c.code, restart: true }); gmsg.textContent = "New goal started."; } catch (e) { gmsg.textContent = errText(e); } }) }, "Start a new goal"), gmsg),
       el("div", { class: "small muted" }, `So far: ${c.goal_count} of ${c.goal_target} questions (${pctDone}%), since ${new Date(c.goal_started_at).toLocaleDateString("en-CA")}.`)));
   }
-  // Story games: each finished stretch of practice opens a short game chapter.
+  // Story games: a lock, how much of the time may be games, and whether past games can be played again.
   const story = el("div", { class: "card stack", style: "margin-top:12px" }, el("h2", {}, "Story games"),
-    el("p", { class: "small muted" }, "About 12 minutes of practice opens one short story chapter (2 to 4 minutes of play). Games never earn points. If you turn them off, nothing is lost: students keep earning, and their chapter waits. Changes take effect right away."));
+    el("p", { class: "small muted" }, "Practice opens short story games (about 3 minutes each). Games never earn points. The time setting uses measured time: at 80% practice, 3 minutes of play needs 12 minutes of practice first. Only real tries count, and leaving a question open doesn't add up. Locking stops every game within about 20 seconds, even one being played. Nothing is lost: students keep earning, and their place in the story waits."));
+  const rows = [];
   for (const c of s.classes) {
-    const msg = el("span", { class: "small muted", role: "status" }), pick = el("select", { class: "text", style: "max-width:320px", "aria-label": `${c.code} story games` },
-      ...[["off", "Off: practice only"], ["new", "New chapters"], ["all", "New chapters and past games"]].map(([v, t]) => el("option", { value: v }, t)));
-    pick.value = c.games_mode ?? "new"; let was = pick.value;
-    pick.addEventListener("change", async () => { msg.textContent = "Saving…"; try { await call("teacher", { action: "class_games_set", class_code: c.code, mode: pick.value }); was = pick.value; msg.textContent = "Saved."; } catch (e) { msg.textContent = errText(e); pick.value = was; } });
-    story.append(el("div", { class: "row" }, el("strong", { style: "min-width:40px" }, c.code), pick, msg));
+    const msg = el("span", { class: "small muted", role: "status" }), lock = el("input", { type: "checkbox", "aria-label": `${c.code} lock games` }); lock.checked = !!c.games_locked;
+    const share = el("select", { class: "text", style: "width:260px;flex:none", "aria-label": `${c.code} practice and game time` }, ...[...new Set([10, 20, 30, 40, 50, c.games_share ?? 20])].sort((a, b) => a - b).map((v) => el("option", { value: String(v) }, `${100 - v}% practice, ${v}% games`)));
+    const pick = el("select", { class: "text", style: "max-width:260px", "aria-label": `${c.code} which games` }, ...[["new", "New chapters only"], ["all", "New chapters and past games"]].map(([v, t]) => el("option", { value: v }, t)));
+    share.value = String(c.games_share ?? 20); pick.value = c.games_mode === "all" ? "all" : "new"; const dim = () => { share.disabled = pick.disabled = lock.checked; }; dim();
+    const save = async (body, back, done) => { msg.textContent = "Saving…"; try { await call("teacher", { action: "class_games_set", class_code: c.code, ...body }); msg.textContent = done; } catch (e) { msg.textContent = errText(e); back(); } dim(); };
+    let s0 = share.value, p0 = pick.value;
+    lock.addEventListener("change", () => save({ locked: lock.checked }, () => { lock.checked = !lock.checked; }, lock.checked ? "Games locked." : "Games open."));
+    share.addEventListener("change", () => save({ share: Number(share.value) }, () => { share.value = s0; }, "Saved.").then(() => { s0 = share.value; }));
+    pick.addEventListener("change", () => save({ mode: pick.value }, () => { pick.value = p0; }, "Saved.").then(() => { p0 = pick.value; }));
+    rows.push((on) => { if (lock.checked === on) return; lock.checked = on; return save({ locked: on }, () => { lock.checked = !on; }, on ? "Games locked." : "Games open."); });
+    story.append(el("div", { class: "row", style: "border-top:1px solid var(--line);padding-top:10px" }, el("strong", { style: "min-width:40px" }, c.code), el("label", { class: "row", style: "gap:6px" }, lock, "Lock games"), share, pick, msg));
   }
+  story.append(el("div", { class: "row" }, el("button", { class: "btn small ghost", type: "button", onclick: () => rows.forEach((f) => f(true)) }, "Lock all classes"), el("button", { class: "btn small ghost", type: "button", onclick: () => rows.forEach((f) => f(false)) }, "Unlock all classes")));
   root.append(goals, story, worlds, enc, exp, codeCard);
 }
 

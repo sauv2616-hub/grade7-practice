@@ -229,55 +229,11 @@ export function callSign(world, sign) {
 }
 export const MESSAGES = ["Good luck!", "Nice one!", "Well played!", "Great battle!", "Thanks!", "Wow!"];
 
-// ------------------------------------------------------------------ rewards (same 12 slots in every world, drawn differently)
+// ------------------------------------------------------------------ rewards of the worlds that were put away (the points shop replaced them)
 
 export const CATEGORY_OF = (k) => ["a", "b", "c"][(k - 1) % 3];
 
 export const REWARDS = {
-  wizard: {
-    cats: { a: "Binding", b: "Candle flame", c: "Seal" },
-    looks: ["Book of beginnings", "Scholar's book", "Grand book of spells"],
-    items: [
-      null,
-      { name: "Emerald leather", color: "#1f6b4a" }, { name: "Gold flame", color: "#ffd060" }, { name: "Raven", glyph: "raven" },
-      { name: "Midnight leather", color: "#26407e" }, { name: "Rose flame", color: "#ff8f9c" }, { name: "Key", glyph: "key" },
-      { name: "Ivory vellum", color: "#d8caa8" }, { name: "Violet flame", color: "#b48cff" }, { name: "Moon", glyph: "moon" },
-      { name: "Plum velvet", color: "#6b3470" }, { name: "Green flame", color: "#6ff0a8" }, { name: "Seven Stars", glyph: "stars" },
-    ],
-    base: { a: { name: "Burgundy leather", color: "#8a2b36" }, b: { name: "Warm flame", color: "#ffb45c" }, c: { name: "None", glyph: null } },
-  },
-  forest: {
-    cats: { a: "Journal cover", b: "Ribbon", c: "Cover stamp" },
-    looks: ["Pocket journal", "Expedition journal", "Master journal"],
-    items: [
-      null,
-      { name: "Moss green", color: "#4d6b34" }, { name: "Gold ribbon", color: "#d9a93a" }, { name: "Oak Leaf", glyph: "oak" },
-      { name: "River slate", color: "#4a626c" }, { name: "Cream ribbon", color: "#eadcb8" }, { name: "Paw Print", glyph: "paw" },
-      { name: "Birch bark", color: "#c9b994" }, { name: "Blue ribbon", color: "#3f6f9c" }, { name: "Feather", glyph: "feather" },
-      { name: "Maple red", color: "#9c3b24" }, { name: "Fern ribbon", color: "#5f8f45" }, { name: "Pine", glyph: "pine" },
-    ],
-    base: { a: { name: "Saddle leather", color: "#7a4a26" }, b: { name: "Red ribbon", color: "#a8322a" }, c: { name: "None", glyph: null } },
-  },
-  sea: {
-    cats: { a: "Hull paint", b: "Lamp glass", c: "Hull emblem" },
-    looks: ["Survey sub", "Expedition sub", "Trench sub"],
-    items: [
-      null,
-      { name: "Signal Yellow", color: "#d9a514" },
-      { name: "Clear White lamp", color: "#fff4e2" },
-      { name: "Nautilus", glyph: "nautilus" },
-      { name: "Polar White", color: "#cfd8d8" },
-      { name: "Candle lamp", color: "#ffb45c" },
-      { name: "Anchor", glyph: "anchor" },
-      { name: "Kelp Green", color: "#2f6b48" },
-      { name: "Rose lamp", color: "#ffb0a0" },
-      { name: "Manta", glyph: "manta" },
-      { name: "Midnight", color: "#1d3358" },
-      { name: "Gold lamp", color: "#ffd060" },
-      { name: "Compass Star", glyph: "star" },
-    ],
-    base: { a: { name: "Rescue Orange", color: "#d9571b" }, b: { name: "Warm lamp", color: "#ffd9a0" }, c: { name: "None", glyph: null } },
-  },
   space: {
     cats: { a: "Paint", b: "Engine glow", c: "Insignia" },
     looks: ["Scout", "Explorer", "Voyager"],
@@ -400,7 +356,7 @@ export function loadCss(name) {
   if (document.querySelector(`link[data-world="${name}"]`)) return Promise.resolve();
   return new Promise((res) => {
     const l = document.createElement("link");
-    l.rel = "stylesheet"; l.href = `css/${name}.css?v=202612252156`; l.dataset.world = name;
+    l.rel = "stylesheet"; l.href = `css/${name}.css?v=202612252317`; l.dataset.world = name;
     l.onload = () => res(); l.onerror = () => res();
     document.head.append(l);
   });

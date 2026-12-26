@@ -1,8 +1,8 @@
 // The Sleeping Station: six chapters under the sea, built from the same sub, station, rock, reef and water as Deep Sea itself.
-import { airDome, beam, createLoader, fbm3, motes, patch, rng, T, triNormals, triplanar } from "../engine/stage.js?v=202612252156";
-import { Bolts, halo, rush, Swarm, V } from "./fx.js?v=202612252156";
-import { DODGE } from "./rules.js?v=202612252156";
-import { armGeo, coreMat, damp, DefendView, DodgeView, group, kitsOf, lamp, PuzzleView, scenery, signTex, ss } from "./views.js?v=202612252156";
+import { airDome, beam, createLoader, fbm3, motes, patch, rng, T, triNormals, triplanar } from "../engine/stage.js?v=202612252317";
+import { Bolts, halo, rush, Swarm, V } from "./fx.js?v=202612252317";
+import { DODGE } from "./rules.js?v=202612252317";
+import { armGeo, coreMat, damp, DefendView, DodgeView, group, kitsOf, lamp, PuzzleView, scenery, signTex, ss } from "./views.js?v=202612252317";
 
 const std = (color, rough = 0.6, metal = 0.4, o = {}) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o });
 const box = (x, y, z, m, p = [0, 0, 0]) => { const q = new T.Mesh(new T.BoxGeometry(x, y, z), m); q.position.set(...p); q.castShadow = q.receiveShadow = true; return q; };
@@ -10,7 +10,7 @@ const box = (x, y, z, m, p = [0, 0, 0]) => { const q = new T.Mesh(new T.BoxGeome
 const worn = (color, rust = "#4a2814", much = 0.5, o = {}) => patch(std(color, 0.62, 0.45, { envMapIntensity: 1.5, ...o }), { rC: { value: new T.Color(rust) }, rK: { value: much } }, { common_v: "varying vec3 vO;", after_v: "vec4 vo_=vec4(transformed,1.); vO=(modelMatrix*vo_).xyz;", common_f: "varying vec3 vO; uniform vec3 rC; uniform float rK; float wn(vec3 p){ return sin(p.x*3.1+sin(p.y*4.7+p.z)*1.3)*sin(p.y*3.7+sin(p.z*5.3+p.x)*1.4)*sin(p.z*4.1+p.x*1.7+1.); }", color: "float rw=wn(vO*1.1)*.6+wn(vO*3.7)*.3+wn(vO*11.)*.2; float rr=smoothstep(.32-rK*.6,.5-rK*.45,rw); diffuseColor.rgb=mix(diffuseColor.rgb*(.85+.3*rw),rC*(.7+.6*wn(vO*23.)*.5+.3),rr);" }, "seaworn");
 
 export async function load(S) {
-  const g = await createLoader("assets/games/").glb("sea.glb?v=202612252156"), bright = (e) => (m) => { m.envMapIntensity = e; return m; }, k = S.kit;
+  const g = await createLoader("assets/games/").glb("sea.glb?v=202612252317"), bright = (e) => (m) => { m.envMapIntensity = e; return m; }, k = S.kit;
   const K = kitsOf(g, { eye: lamp("#ff3a18", 7), light: lamp("#ffc98a", 5), rust: bright(2.2), rib: bright(2), dark: bright(1.8), steel: bright(2.2), paint: bright(1.4), glass: (m) => Object.assign(m, { transparent: true, opacity: 0.3, roughness: 0.05, envMapIntensity: 5, depthWrite: false }) });
   // boulders and slabs, centred and made one unit across the middle so a hazard is as big as it looks
   const unit = (g0) => { const q = g0.clone(); q.computeBoundingBox(); const c = q.boundingBox.getCenter(V()); q.translate(-c.x, -c.y, -c.z); const p = q.attributes.position; let s = 0; for (let i = 0; i < p.count; i++) s += Math.hypot(p.getX(i), p.getY(i), p.getZ(i)); s = p.count / s; q.scale(s, s, s); return q; };
@@ -192,3 +192,6 @@ export function showcase(S, K, { wear, powers }) {
   v.dress = (we) => { if (sub) turn.remove(sub); sub = subOf(K, we); sub.scale.setScalar(1.5); headlamp(K, sub, { k: 260, len: 12, wide: 3.4, air: 0.2 }); turn.add(sub); for (const q of v.trails) q.m.removeFromParent(); v.trails = []; if (we.trail) for (const x of [-0.35, 0.35]) { v.addTrail(V(x, 0, sub.userData.info.tails[0].z), { color: we.trail.color, tip: we.trail.tip, width: 0.2, wave: we.trail.id === "trail2" ? 1 : 0, dots: we.trail.id === "trail1" ? 0.6 : 0 }); } }; v.dress(wear, powers);
   const P = V(), D = V(), off = [V(-0.35, 0, 0), V(0.35, 0, 0)]; v.frame = (dt, t) => { v.t += dt; turn.rotation.y = 0.7 + (v.calm ? 0 : v.t * 0.26); turn.position.y = Math.sin(t * 0.8) * 0.08; v.hero.position.set(0, 0, 0); D.set(0, 0, 0.14).applyQuaternion(turn.quaternion); v.trails.forEach((q, i) => q.tick(sub.localToWorld(P.copy(off[i]).setZ(sub.userData.info.tails[0].z)), v.camera, t, D)); const n = S.narrow, c = v.camera; c.position.set(n ? 0 : 1.7, 1.5, 10.6); c.lookAt(n ? 0 : 1.7, n ? -1.6 : -0.4, 0); c.fov = n ? 60 : 42; v.base(dt, t); }; v.frame(0, 0); return v;
 }
+
+/** The student's craft on its own, for the home screen. */
+export const craft = subOf;

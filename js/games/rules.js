@@ -15,6 +15,17 @@ export const DODGE = {
   4: { half: 58, speed: 25, gap: [2.6, 1.95], every: [15, 9.6], gates: 0.34, movers: 0.34, forks: 1 },
 };
 export const HERO_R = 0.62;
+/**
+ * Steering with the keys. A tap is a small nudge; holding builds up to full speed; letting go coasts gently to a stop, and
+ * changing direction answers at once. Times are in seconds: tap = share of full speed at the start of a press, build = time to
+ * reach full speed, press / turn / rest = how fast the hero follows (smaller is snappier).
+ */
+export const KEYS = { top: 0.88, tap: 0.3, build: 0.36, press: 0.08, turn: 0.05, rest: 0.08 };
+function keySteer(vmax) {
+  const axis = () => ({ held: 0, dir: 0 }), ax = axis(), ay = axis();
+  const one = (a, k, v, dt, top) => { if (k !== a.dir) { a.dir = k; a.held = 0; } else if (k) a.held += dt; const b = Math.min(1, a.held / KEYS.build), want = k * top * (KEYS.tap + (1 - KEYS.tap) * b * (2 - b)), tau = !k ? KEYS.rest : v * k < -0.2 ? KEYS.turn : KEYS.press; return v + (want - v) * (1 - Math.exp(-dt / tau)); };
+  return (S, kx, ky, dt) => { const d = kx && ky ? 0.8 : 1; S.vx = one(ax, kx, S.vx, dt, vmax * KEYS.top * d); S.vy = one(ay, ky, S.vy, dt, vmax * KEYS.top * 0.85 * d); };
+}
 /** flat: the hero stays on a surface (water, a slope) and only steers left and right; the obstacles are the same width across. */
 export function makeDodge({ chapter = 1, flat = false, ease = 0, powers = {}, lives = 5, checkpoint = false, easy = false } = {}) {
   const D = DODGE[chapter], hx = flat ? 7.4 : 6.6, hy = flat ? 0 : 3.7, speed = D.speed * (1 - 0.3 * ease) * (easy ? 0.86 : 1), half = D.half * D.speed, len = half * 2, R = rng(chapter * 977 + 5), wx = wander(chapter * 31 + 1), wy = wander(chapter * 47 + 9);
@@ -45,15 +56,15 @@ export function makeDodge({ chapter = 1, flat = false, ease = 0, powers = {}, li
   for (let s = 60; s < len - 40; s += 46 + R() * 20) { const fk = forkAt(s); for (let i = 0; i < 5; i++) { const q = s + i * 4.6; if (fk) { if (i < 4) items.push({ id: id++, s: q, x: fk.bold * 4.1, y: Math.sin(i) * hy * 0.2, kind: "spark" }); } else { const [x, y] = line(q); items.push({ id: id++, s: q, x, y, kind: "spark" }); } } }
   for (const k of [0.22, 0.43, 0.66, 0.9]) { const s = len * k, fk = forkAt(s), [x, y] = line(s); items.push({ id: id++, s, x: fk ? fk.bold * 4.1 : clamp(x + (R() < 0.5 ? -1.4 : 1.4), -hx, hx), y, kind: "mend" }); }
   haz.sort((a, b) => a.s - b.s); items.sort((a, b) => a.s - b.s);
-  const vmax = 13.5 * (1 + 0.13 * (powers.speed || 0)), pull = 1.5 + 1.25 * (powers.magnet || 0), S = {
+  const vmax = 13.5 * (1 + 0.13 * (powers.speed || 0)), pull = 1.5 + 1.25 * (powers.magnet || 0), steer = keySteer(13.5 * (1 + 0.13 * (powers.speed || 0))), S = {
     type: "dodge", chapter, flat, hx, hy, len, half, haz, items, forks, line, room, speed, t: 0, s: checkpoint ? half : 0, x: 0, y: 0, vx: 0, vy: 0, pace: 1, lives, guard: powers.shield || 0, sparks: 0, safe: 0, checkpoint, over: null, vmax,
     get progress() { return clamp(S.s / len, 0, 1); },
     /** input: { x, y } where the hero should be (or null) and { kx, ky } from the keys. */
     step(dt, input = {}) {
       const ev = []; if (S.over) return ev; S.t += dt; S.safe = Math.max(0, S.safe - dt); S.pace += (1 - S.pace) * Math.min(1, dt * 1.6); const s0 = S.s; S.s += speed * S.pace * dt;
-      let wantX = (input.kx || 0) * vmax, wantY = (input.ky || 0) * vmax * 0.85;
-      if (!input.kx && !input.ky && input.x !== undefined && input.x !== null) { wantX = clamp((input.x - S.x) * 9, -vmax, vmax); wantY = clamp((input.y - S.y) * 9, -vmax, vmax); }
-      if (easy) { const fk = forkAt(S.s + 12), [lx, ly] = fk ? [Math.sign(S.x || 1) * 4.1, 0] : line(S.s + speed * 0.4), near = haz.some((h) => !h.gone && h.s > S.s && h.s < S.s + speed * 0.75 && Math.hypot(h.x - S.x, h.y - S.y) < h.r + 1.5); if (near) { wantX = lerp(wantX, clamp((lx - S.x) * 7, -vmax, vmax), 0.6); wantY = lerp(wantY, clamp((ly - S.y) * 7, -vmax, vmax), 0.6); } }
+      const point = input.x !== undefined && input.x !== null && !input.kx && !input.ky; let wantX = 0, wantY = 0;
+      if (!point) { steer(S, Math.sign(input.kx || 0), Math.sign(input.ky || 0), dt); wantX = S.vx; wantY = S.vy; } else { wantX = clamp((input.x - S.x) * 9, -vmax, vmax); wantY = clamp((input.y - S.y) * 9, -vmax, vmax); }
+      if (easy) { const fk = forkAt(S.s + 12), [lx, ly] = fk ? [Math.sign(S.x || 1) * 4.1, 0] : line(S.s + speed * 0.4), near = haz.some((h) => !h.gone && h.s > S.s && h.s < S.s + speed * 0.75 && Math.hypot(h.x - S.x, h.y - S.y) < h.r + 1.5); if (near) { const h = point ? 0.6 : 0.35; wantX = lerp(wantX, clamp((lx - S.x) * 7, -vmax, vmax), h); wantY = lerp(wantY, clamp((ly - S.y) * 7, -vmax, vmax), h); } }
       const A = 120 * dt; S.vx += clamp(wantX - S.vx, -A, A); S.vy += clamp(wantY - S.vy, -A, A); S.x = clamp(S.x + S.vx * dt, -hx, hx); S.y = flat ? 0 : clamp(S.y + S.vy * dt, -hy, hy);
       for (const h of haz) {
         if (h.s < S.s - 12 || h.gone) continue; if (h.s > S.s + 130) break;

@@ -1,6 +1,6 @@
 // Answer areas: number or short text, multiple choice, drag to order, click on words, several blanks, matching.
 // Each mount() returns { get(): response | null, lock(), focus() }. Everything works with touch, mouse and keyboard.
-import { el } from "../dom.js?v=202612252156";
+import { el } from "../dom.js?v=202612252317";
 
 export function mountNumber(root, w, { onEnter }) {
   const input = el("input", { class: "text", type: "text", inputmode: w.kind === "number" ? "decimal" : "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-label": "Your answer", placeholder: w.placeholder || (w.kind === "number" ? "Type your answer" : "Type your answer"), maxlength: w.maxLength || 60 });

@@ -1,13 +1,13 @@
 // The Long Night: six chapters in open space, built from the same ship, station, planets and sky as Outer Space itself.
-import { createLoader, rng, T } from "../engine/stage.js?v=202612252156";
-import { mergeVertices } from "../../vendor/three/BufferGeometryUtils.js?v=202612252156";
-import { Bolts, halo, rush, Swarm, V } from "./fx.js?v=202612252156";
-import { armGeo, coreMat, damp, DefendView, DodgeView, group, iceMat, kitsOf, lamp, PuzzleView, scenery, signTex, ss } from "./views.js?v=202612252156";
+import { createLoader, rng, T } from "../engine/stage.js?v=202612252317";
+import { mergeVertices } from "../../vendor/three/BufferGeometryUtils.js?v=202612252317";
+import { Bolts, halo, rush, Swarm, V } from "./fx.js?v=202612252317";
+import { armGeo, coreMat, damp, DefendView, DodgeView, group, iceMat, kitsOf, lamp, PuzzleView, scenery, signTex, ss } from "./views.js?v=202612252317";
 
 const std = (color, rough = 0.6, metal = 0.4, o = {}) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o }), box = (x, y, z, m, p = [0, 0, 0]) => { const q = new T.Mesh(new T.BoxGeometry(x, y, z), m); q.position.set(...p); q.castShadow = q.receiveShadow = true; return q; };
 
 export async function load(S) {
-  const g = await createLoader("assets/games/").glb("space.glb?v=202612252156"), bright = (e) => (m) => { m.envMapIntensity = e; return m; };
+  const g = await createLoader("assets/games/").glb("space.glb?v=202612252317"), bright = (e) => (m) => { m.envMapIntensity = e; return m; };
   const K = kitsOf(g, { eye: lamp("#ff2a16", 7), light: lamp("#ffbe6a", 4), glow: lamp("#58b4ff", 5), shell: bright(1.7), rib: bright(1.5), dark: bright(1.5), steel: bright(1.7), paint: bright(1.3) }); const smooth = (seed, d) => { const g0 = S.kit.rock(seed, d); g0.deleteAttribute("uv"); g0.deleteAttribute("normal"); const m = mergeVertices(g0, 1e-3); m.computeVertexNormals(); return m; }; return { ...S.kit, rock: smooth, g: K };
 }
 /** The student's own ship: the one from the hangar, or a new one from the workshop. */
@@ -128,3 +128,6 @@ export function showcase(S, K, { wear, powers }) {
   v.dress = (w, p) => { if (ship) turn.remove(ship); ship = shipOf(K, w, p); ship.scale.setScalar(1.55); turn.add(ship); for (const q of v.trails) q.m.removeFromParent(); v.trails = []; if (w.trail) for (const e of ship.userData.info.tails) { v.addTrail(e, { color: w.trail.color, tip: w.trail.tip, width: 0.2, wave: w.trail.id === "trail3" ? 1 : 0, dots: w.trail.id === "trail1" ? 0.5 : 0 }); } }; v.dress(wear, powers);
   const P = V(), D = V(); v.frame = (dt, t) => { v.t += dt; turn.rotation.y = 0.7 + (v.calm ? 0 : v.t * 0.28); turn.position.y = Math.sin(t * 0.8) * 0.06; ship.userData.tick(t, 0.5); v.hero.position.set(0, 0, 0); D.set(0, 0, 0.16).applyQuaternion(turn.quaternion); v.trails.forEach((q, i) => q.tick(ship.localToWorld(P.copy(ship.userData.info.tails[i])), v.camera, t, D)); const n = S.narrow, c = v.camera; c.position.set(n ? 0 : 1.7, 1.7, 10.6); c.lookAt(n ? 0 : 1.7, n ? -1.6 : -0.1, 0); c.fov = n ? 60 : 42; v.base(dt, t); }; v.frame(0, 0); return v;
 }
+
+/** The student's craft on its own, for the home screen. */
+export const craft = shipOf;

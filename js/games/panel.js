@@ -1,23 +1,23 @@
 // The story's place in each world: the door on the home screen, the story map, the shop, and student 0's test menu.
 // Points, prices, what is open and who is the tester all come from the server; this only shows them.
-import { call } from "../api.js?v=202612252156";
-import { announce, clear, el, html } from "../dom.js?v=202612252156";
-import { sound } from "../worlds/core.js?v=202612252156";
-import { btn, playChapter, skinOf, veil } from "./run.js?v=202612252156";
-import { HUD, outfit, POWERS, STORY } from "./story.js?v=202612252156";
+import { call } from "../api.js?v=202612252317";
+import { announce, clear, el, html } from "../dom.js?v=202612252317";
+import { sound } from "../worlds/core.js?v=202612252317";
+import { btn, playChapter, skinOf, veil } from "./run.js?v=202612252317";
+import { HUD, outfit, POWERS, STORY } from "./story.js?v=202612252317";
 
 const N = 6, act = async (app, body) => (app.data.story = await call("practice", body)), oops = (e) => (e.status && e.status < 500 && e.message !== e.code ? e.message : "That didn't work. Please try again.");
 /** The gauge fills one of the world's own drawings; it never shows a number. */
 let gid = 0;
-function gauge(world, st) { const H = HUD[world], f = st.ready ? 1 : Math.min(1, st.gauge / Math.max(1, st.need)), id = `gg${++gid}`, h = +H.box.split(" ")[3]; return html("span", { class: "st-gauge", role: "img", "aria-label": st.ready ? "The next chapter is open" : "Practice fills this until the next chapter opens" }, `<svg viewBox="${H.box}" aria-hidden="true"><defs><clipPath id="${id}"><path d="${H.life}"/></clipPath></defs><path class="g0" d="${H.life}"/><rect class="g1" clip-path="url(#${id})" x="0" width="60" y="${(h * (1 - f)).toFixed(1)}" height="${h}"/><path class="g2" d="${H.life}"/></svg>`); }
+function gauge(world, st) { const H = HUD[world], f = st.ready || st.earned ? 1 : Math.min(1, st.gauge / Math.max(1, st.need)), id = `gg${++gid}`, h = +H.box.split(" ")[3]; return html("span", { class: "st-gauge", role: "img", "aria-label": st.ready ? "The next chapter is open" : st.earned ? "A past game is open" : "Practice fills this until the next chapter opens" }, `<svg viewBox="${H.box}" aria-hidden="true"><defs><clipPath id="${id}"><path d="${H.life}"/></clipPath></defs><path class="g0" d="${H.life}"/><rect class="g1" clip-path="url(#${id})" x="0" width="60" y="${(h * (1 - f)).toFixed(1)}" height="${h}"/><path class="g2" d="${H.life}"/></svg>`); }
 export const pointsTag = (n) => el("span", { class: "st-points" }, el("b", {}, String(n)), n === 1 ? " point" : " points");
 
 /** The door on the home screen. */
 export function homeStory(app, host) {
   const st = app.data.story; if (!st) return null; const T = STORY[host.world], off = st.mode === "off" && !st.tester, C = T.chapters[Math.min(N, st.chapter)];
-  const line = off ? "Your teacher has paused the story. It will wait for you." : st.finished ? "You've finished this part of the story." : st.ready ? C.name : st.retry ? "A little more practice opens another try." : "Practice opens the next chapter.";
-  return el("section", { class: `st-door ${st.ready && !off && !st.finished ? "open" : ""}` }, el("button", { class: "st-main", type: "button", onclick: () => { sound.play("select"); app.go("story"); } }, st.finished ? null : gauge(host.world, st), el("span", {}, el("strong", {}, T.title), el("em", {}, line))),
-    el("div", { class: "st-row" }, st.ready && !off && !st.finished ? btn("Play", () => app.go("play", { chapter: st.chapter }), "primary small") : null, el("button", { class: "st-shop", type: "button", onclick: () => { sound.play("select"); app.go("shop"); } }, pointsTag(st.points), el("em", {}, T.shop))));
+  const line = off ? "Your teacher has locked the games for now." : st.finished ? st.mode === "all" ? (st.earned ? "A past game is open. Pick any chapter." : "Practice opens another past game.") : "You've finished this part of the story." : st.ready ? C.name : st.retry ? "A little more practice opens another try." : "Practice opens the next chapter.";
+  return el("section", { class: `st-door ${st.ready && !off && !st.finished ? "open" : ""}` }, el("button", { class: "st-main", type: "button", onclick: () => { sound.play("select"); app.go("story"); } }, st.finished && (off || st.mode !== "all") ? null : gauge(host.world, st), el("span", {}, el("strong", {}, T.title), el("em", {}, line))),
+    el("div", { class: "st-row" }, st.ready && !off && !st.finished ? btn("Play", () => app.go("play", { chapter: st.chapter }), "primary small") : null, pointsTag(st.points)));
 }
 
 /** The six chapters, laid out along the world's own route. */
@@ -26,10 +26,10 @@ export function storyScreen(app, host) {
   for (let c = 1; c <= N; c++) {
     const C = T.chapters[c], done = st.done.includes(c), now = c === st.chapter && !st.finished, open = now && st.ready && !off, again = done && st.mode === "all";
     list.append(el("li", { class: done ? "done" : now ? "now" : "later", style: `--x:${pics[c - 1][0]}%;--y:${pics[c - 1][1]}%;--i:${c}` }, el("span", { class: "st-node", "aria-hidden": "true" }, done || now ? String(c) : ""), el("strong", {}, done || now ? C.name : "Not yet"), done ? el("p", {}, C.after) : now ? el("p", {}, C.blurb) : null,
-      open ? btn("Play", () => app.go("play", { chapter: c }), "primary small") : now && off ? el("em", {}, "Paused by your teacher") : now ? el("em", {}, st.retry ? "Opens again after a little more practice" : "Opens after a little more practice") : again ? btn("Play again", () => app.go("play", { chapter: c, replay: true }), "small ghost") : null));
+      open ? btn("Play", () => app.go("play", { chapter: c }), "primary small") : now && off ? el("em", {}, "Locked by your teacher") : now ? el("em", {}, st.retry ? "Opens again after a little more practice" : "Opens after a little more practice") : again ? !st.earned ? el("em", {}, "Opens again after a little more practice") : btn("Play again", () => app.go("play", { chapter: c, replay: true }), "small ghost") : null));
   }
   host.hud.append(el("section", { class: "st-map" }, el("header", {}, btn("Back", () => app.go("home"), "ghost small"), el("h1", {}, T.title), el("p", {}, st.finished ? T.next : T.intro)), html("div", { class: "st-line", "aria-hidden": "true" }, `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M${pics.map((p, i) => (i ? `C${(pics[i - 1][0] + p[0]) / 2} ${pics[i - 1][1]} ${(pics[i - 1][0] + p[0]) / 2} ${p[1]} ${p[0]} ${p[1]}` : p.join(" "))).join("")}" vector-effect="non-scaling-stroke"/></svg>`), list,
-    el("footer", {}, st.finished ? null : el("div", { class: "st-foot" }, gauge(host.world, st), el("span", {}, st.ready ? "The next chapter is open." : "Every real try fills this, right or wrong.")), btn(T.shop, () => app.go("shop")), st.tester ? btn("Test menu", () => testMenu(app, host), "small st-testb") : null)));
+    el("footer", {}, st.finished && (off || st.mode !== "all") ? null : el("div", { class: "st-foot" }, gauge(host.world, st), el("span", {}, st.finished ? (st.earned ? "A past game is open." : "Practice time fills this, right or wrong.") : st.ready ? "The next chapter is open." : "Practice time fills this, right or wrong.")), pointsTag(st.points), st.tester ? btn("Test menu", () => testMenu(app, host), "small st-testb") : null)));
 }
 
 /** The workshop: the student's own ship, sub, apprentice or explorer on show, wearing whatever is being looked at. */
@@ -49,7 +49,7 @@ export function shopScreen(app, host) {
     panel.append(el("header", {}, btn("Back", () => { gone = true; off(); }, "ghost small"), el("h1", {}, T.shop), pointsTag(st.points)), el("p", { class: "st-note", role: "status" }, note || "Practice earns points. Click a look to try it on."), list); list.scrollTop = keep;
   }
   const priced = (price, have, on, word) => { const b = btn(`${word} for ${price}`, on, "small"); if (have < price) { b.disabled = true; b.title = "You need more points for this."; } return b; };
-  draw(); const off = () => { const go = () => { S?.setMode(null); view?.dispose(); root.classList.remove("st-shopping"); app.go("home"); }; if (view) veil(root, world, go); else go(); };
+  draw(); const off = () => { const go = () => { S?.setMode(null); view?.dispose(); root.classList.remove("st-shopping"); app.worldModule?.updated?.(app, true); app.go("home"); }; if (view) veil(root, world, go); else go(); };
   if (S) skinOf(world, S).then(({ m, k }) => { if (!alive()) return; view = m.showcase(S, k, { wear: outfit(world, wearing()), powers: app.data.story.powers }); S.warm(view); return veil(root, world, () => { if (!alive()) { view.dispose(); return; } root.classList.add("st-shopping"); S.setMode({ scene: view.scene, camera: view.camera, frame: (dt, t) => view.frame(dt, t), sun: view.sun, rays: view.rays, shadows: view.shadows }); S.tune({ dim: 0, focusBlur: 0, exposure: 1.1, ...view.look }, 0); }); }).catch((e) => console.error(e));
   if (location.hostname === "127.0.0.1") globalThis.__shop = { get view() { return view; } };
 }

@@ -1,9 +1,9 @@
 // Draws the three kinds of story game in a world's own scene. The rules live in rules.js; the models, places, colours and movement
 // come from the world's skin (space.js, sea.js, wizard.js, forest.js). Nothing here decides what a world looks like.
-import { patch, rng, T } from "../engine/stage.js?v=202612252156";
-import { reduceMotion } from "../worlds/core.js?v=202612252156";
-import { bubble, Glows, halo, Shake, Shocks, Sparks, Trail, V } from "./fx.js?v=202612252156";
-import { flow } from "./rules.js?v=202612252156";
+import { patch, rng, T } from "../engine/stage.js?v=202612252317";
+import { reduceMotion } from "../worlds/core.js?v=202612252317";
+import { bubble, Glows, halo, Shake, Shocks, Sparks, Trail, V } from "./fx.js?v=202612252317";
+import { flow } from "./rules.js?v=202612252317";
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, damp = (dt, k) => 1 - Math.exp(-dt * k);
 export { clamp, damp, ss };

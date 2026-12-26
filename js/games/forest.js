@@ -1,16 +1,16 @@
 // The Quiet Valley: six chapters in the old forest, grown from the same trees, water, stones and light as the Field Guide itself.
-import { airDome, beam, createLoader, fbm3, motes, patch, rng, T, triNormals, triplanar } from "../engine/stage.js?v=202612252156";
-import { bush, fernPlant, sapling, tuft, vines } from "../worlds/forest/grow.js?v=202612252156";
-import { Bolts, halo, rush, Swarm, V } from "./fx.js?v=202612252156";
-import { DODGE } from "./rules.js?v=202612252156";
-import { armGeo, coreMat, damp, DefendView, DodgeView, group, kitsOf, lamp, PuzzleView, scenery, signTex, ss } from "./views.js?v=202612252156";
+import { airDome, beam, createLoader, fbm3, motes, patch, rng, T, triNormals, triplanar } from "../engine/stage.js?v=202612252317";
+import { bush, fernPlant, sapling, tuft, vines } from "../worlds/forest/grow.js?v=202612252317";
+import { Bolts, halo, rush, Swarm, V } from "./fx.js?v=202612252317";
+import { DODGE } from "./rules.js?v=202612252317";
+import { armGeo, coreMat, damp, DefendView, DodgeView, group, kitsOf, lamp, PuzzleView, scenery, signTex, ss } from "./views.js?v=202612252317";
 
 const std = (color, rough = 0.85, metal = 0, o = {}) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o }), UP = V(0, 1, 0);
 const glow = (color, k = 4) => new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(k) });
 const box = (x, y, z, m, p = [0, 0, 0]) => { const q = new T.Mesh(new T.BoxGeometry(x, y, z), m); q.position.set(...p); q.castShadow = q.receiveShadow = true; return q; };
 
 export async function load(S) {
-  const g = await createLoader("assets/games/").glb("forest.glb?v=202612252156"), k = S.kit, e = (n, o = {}) => (m) => Object.assign(m, { envMapIntensity: n }, o);
+  const g = await createLoader("assets/games/").glb("forest.glb?v=202612252317"), k = S.kit, e = (n, o = {}) => (m) => Object.assign(m, { envMapIntensity: n }, o);
   const K = kitsOf(g, { light: lamp("#ffb65a", 6), brass: e(2.6), iron: e(2), coat: e(1.2, { side: T.DoubleSide }), wood: e(1.2) });
   // stones made one unit across, so a hazard is as wide as it looks
   const unit = (g0) => { const q = g0.clone(); q.computeBoundingBox(); const b = q.boundingBox, c = b.getCenter(V()); q.translate(-c.x, -b.min.y, -c.z); const p = q.attributes.position; let s = 0; for (let i = 0; i < p.count; i++) s = Math.max(s, Math.hypot(p.getX(i), p.getZ(i))); q.scale(1.12 / s, 1.12 / s, 1.12 / s); return q; };
@@ -173,3 +173,6 @@ export function showcase(S, K, { wear, powers }) {
   v.dress = (w, p) => { if (boat) turn.remove(boat); boat = canoeOf(K, w, p || powers); boat.scale.setScalar(1.15); boat.position.y = 0.08; turn.add(boat); for (const q of v.trails) q.m.removeFromParent(); v.trails = []; if (w.trail) for (const x of [-0.42, 0.42]) v.addTrail(V(x, 0.1, 2.4), { color: w.trail.color, tip: w.trail.tip, width: 0.26, wave: w.trail.id === "trail2" ? 1 : 0, dots: w.trail.id === "trail1" ? 0.5 : 0 }); }; v.dress(wear, powers);
   const P = V(), D = V(), off = [V(-0.42, 0.1, 2.4), V(0.42, 0.1, 2.4)]; v.frame = (dt, t) => { v.t += dt; turn.rotation.y = 2.4 + (v.calm ? 0 : v.t * 0.24); D.set(0, 0, 0.14).applyQuaternion(turn.quaternion); v.trails.forEach((q, i) => q.tick(boat.localToWorld(P.copy(off[i])), v.camera, t, D)); const n = S.narrow, c = v.camera; c.position.set(n ? 0 : 1.3, 2.7, 7.6); c.lookAt(n ? 0 : 1.3, n ? 0.4 : 1.25, 0); c.fov = n ? 58 : 42; v.base(dt, t); }; v.frame(0, 0); return v;
 }
+
+/** The student's explorer on foot, for the home screen. */
+export const craft = (K, wear) => explorer(K, wear, { sit: false });

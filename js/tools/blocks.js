@@ -1,8 +1,8 @@
 // Block coding workspace. Add blocks from the palette, type values or variable names into them, nest blocks inside
 // "repeat", "if" and "define" blocks, then press Run to see what the program does. Works with touch, mouse and keyboard:
 // every block is made of buttons, menus and text boxes. Response: the program as a list of blocks.
-import { el, svgEl } from "../dom.js?v=202612252156";
-import { countBlocks, run } from "../shared/blocks.js?v=202612252156";
+import { el, svgEl } from "../dom.js?v=202612252317";
+import { countBlocks, run } from "../shared/blocks.js?v=202612252317";
 
 const LABELS = {
   set: "set variable", change: "change variable", say: "say", repeat: "repeat", if: "if / else",
