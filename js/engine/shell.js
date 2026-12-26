@@ -1,10 +1,11 @@
 // The behaviour every 3D world shares: loading, the opening shot, moving between places, the question screen, contests,
 // rewards, class goal and settings. It owns no look at all: each world passes its own words, camera views, scene and hooks, and
 // styles everything in its own stylesheet, so no two worlds share a layout.
-import { clear, el } from "../dom.js?v=202612252100";
-import { homeStory } from "../games/panel.js?v=202612252100";
-import { outfit } from "../games/story.js?v=202612252100";
-import { callSign, CATEGORY_OF, groupByStrand, groupStage, likelyNext, loadCss, MESSAGES, reduceMotion, REWARDS, sound, stageOf, strandKey, worn } from "../worlds/core.js?v=202612252100";
+import { duelNote, hasNews, lobbyBody } from "../worlds/duel.js?v=202612252143";
+import { clear, el } from "../dom.js?v=202612252143";
+import { homeStory } from "../games/panel.js?v=202612252143";
+import { outfit } from "../games/story.js?v=202612252143";
+import { callSign, CATEGORY_OF, groupByStrand, groupStage, likelyNext, loadCss, MESSAGES, reduceMotion, REWARDS, sound, stageOf, strandKey, worn } from "../worlds/core.js?v=202612252143";
 
 const add = (p, ...k) => { p.append(...k.flat(3).filter((x) => x !== null && x !== undefined && x !== false)); return p; };
 
@@ -50,12 +51,13 @@ export function makeWorld(spec) {
     const d = app.data; show(app, "home", views().home); const next = likelyNext(d.skills), lit = Math.round((d.goal ?? 0) * 10);
     for (const s of ["math", "language"]) if (d.skills.some((k) => k.subject === s)) tag(X.S?.spots[s], el("button", { class: `wx-beacon ${s}`, type: "button", onclick: () => { sound.play(spec.sounds.move); app.go("explore", s); } }, el("i", { class: "wx-dot", "aria-hidden": "true" }), el("strong", {}, W[s]), el("span", {}, W.choose)), spec.pin?.[s] || { clamp: [90, 16, 190, 16] });
     if (X.S) tag(X.S.spots.goal, el("button", { class: "wx-beacon quiet", type: "button", onclick: () => app.go("goal") }, el("i", { class: "wx-dot", "aria-hidden": "true" }), el("strong", {}, W.goalName)), spec.pin?.goal || { clamp: [80, 16, 260, 16] });
-    add(X.hud, el("nav", { class: "wx-nav", "aria-label": "Places" }, btn(W.contests, () => app.go("battle-menu")), btn(W.refit, () => app.go("rewards")), X.S ? null : btn(W.goalName, () => app.go("goal")), btn(W.cabin, () => app.go("me"))),
+    add(X.hud, el("nav", { class: "wx-nav", "aria-label": "Places" }, btn(W.contests, () => app.go("battle-menu"), hasNews(d) ? "has-news" : ""), btn(W.refit, () => app.go("rewards")), X.S ? null : btn(W.goalName, () => app.go("goal")), btn(W.cabin, () => app.go("me"))),
       el("section", { class: "wx-main" }, el("div", { class: "wx-next" }, el("h1", {}, next ? places[strandKey(next)]?.name || W.anywhere : W.anywhere), el("p", {}, next ? `${W.nextUp} ${next.title}` : W.pick),
         el("div", { class: "wx-week", role: "img", "aria-label": d.goal >= 1 ? "This week's goal is reached" : "Progress toward this week's goal" }, ...Array.from({ length: 10 }, (_, i) => el("i", { class: i < lit ? "lit" : "" })))), next ? btn(W.go, () => dive(app, { mode: "keep" }), "primary wx-go") : null));
     const a = d.arena;
     if (a?.open) add(X.hud, el("aside", { class: "wx-note" }, el("strong", {}, a.open.started ? W.checkHalf : W.checkFirst), el("p", {}, a.open.from_teacher ? W.checkTeacher : W.checkWhy), btn(a.open.started ? "Continue" : "Start", () => app.go("placement"), "small")));
     else if (a?.results && a.new_results) add(X.hud, el("aside", { class: "wx-note" }, el("strong", {}, W.checkIn), btn("Read it", () => app.go("placement-results"), "small")));
+    else { const n = duelNote(app, btn, "wx-note"); if (n) X.hud.append(n); }
     const door = homeStory(app, { world: key }); if (door) X.hud.append(door); X.S?.setStory?.(d.story?.done || [], 0, outfit(key, d.story?.wearing).colour);
     spec.homeExtra?.(app, X);
   }
@@ -120,21 +122,25 @@ export function makeWorld(spec) {
   // ---------------------------------------------------------------- contests
   function battleMenu(app) {
     const on = app.data.battles?.classmates; show(app, "duel", views().duel, { dim: 0.15 });
-    add(X.hud, card("big low", homeBtn(app), el("h1", {}, W.duelTitle), el("p", {}, W.duelText), el("ul", {}, el("li", {}, W.duelStreak), el("li", {}, W.duelShield), el("li", {}, "Call signs are made up each time. Nobody sees who you are.")), el("div", { class: "row" }, btn("Against the computer", () => app.go("battle", "computer"), "primary"), on ? btn("Find a classmate", () => app.go("battle", "classmate")) : el("p", { class: "wx-small" }, "Your teacher hasn't opened classmate matches yet."))));
+    add(X.hud, card("big low", homeBtn(app), el("h1", {}, W.duelTitle), el("p", {}, W.duelText), el("ul", {}, el("li", {}, W.duelStreak), el("li", {}, W.duelShield), el("li", {}, "Battling a classmate? You each answer five in your own time, and most right wins.")), el("div", { class: "row" }, btn("Against the computer", () => app.go("battle", "computer"), "primary"), btn(on ? "Battle a classmate" : "Past battles", () => app.go("battle-lobby"), hasNews(app.data) ? "has-news" : ""))));
   }
-  function battleScreen(app) {
-    const id = app.screenId; let onLeave = () => {}, onShield = () => {}, onMsg = () => {}; show(app, "duel", views().duel, { dim: 0.2 }); X.hud.classList.add("fight");
-    const crew = (c) => el("div", { class: `wx-crew ${c}` }, el("strong", {}), el("div", { class: "wx-five", role: "img" }), el("p", { class: "wx-say" })), me = crew("me"), them = crew("them"), round = el("strong", {}, W.duelRound), burst = el("span", { class: "wx-burst" }), shield = el("button", { class: "w-btn small", type: "button", onclick: () => onShield() }, W.shield), wait = el("p", { class: "status hidden", role: "status" }, "Waiting for the other player…");
+  function battleLobby(app) {
+    show(app, "duel", views().duel, { dim: 0.3 });
+    add(X.hud, card("big low lobby", btn("Back", () => app.go("battle-menu"), "ghost small back"), el("h1", {}, app.data.battles?.classmates ? "Battle a classmate" : "Past battles"), lobbyBody(app, btn)));
+  }
+  function battleScreen(app, turns) {
+    const id = app.screenId; let onLeave = () => {}, onShield = () => {}, onMsg = () => {}; show(app, "duel", views().duel, { dim: 0.2 }); X.hud.classList.add("fight"); if (turns) X.hud.classList.add("turns");
+    const crew = (c) => el("div", { class: `wx-crew ${c}` }, el("strong", {}), el("div", { class: "wx-five", role: "img" }), el("p", { class: "wx-say" })), me = crew("me"), them = crew("them"), round = el("strong", {}, W.duelRound), burst = el("span", { class: "wx-burst" }), shield = el("button", { class: "w-btn small sh", type: "button", onclick: () => onShield() }, W.shield), wait = el("p", { class: "status hidden", role: "status" }, "Waiting for the other player…");
     const q = sheet(el("div", {}, round, burst), el("div", { class: "row" }, shield, el("button", { class: "w-btn ghost small", type: "button", onclick: () => onLeave() }, "Leave"))); q.box.querySelector(".paper").append(wait);
     add(X.hud, el("div", { class: "wx-crews" }, them, me), q.box, el("div", { class: "wx-says", role: "group", "aria-label": "Send a message" }, ...MESSAGES.map((m, i) => el("button", { type: "button", onclick: () => onMsg(i) }, m))));
     const five = (c, n) => { const b = c.querySelector(".wx-five"); clear(b); for (let i = 0; i < 5; i++) b.append(el("i", { class: i < n ? "lit" : "" })); b.setAttribute("aria-label", `${n} of 5 lit`); }; five(me, 0); five(them, 0);
     const flash = (c, r) => { if (r.result !== "hit") return; c.classList.add(r.blocked ? "blocked" : "hit"); if (!r.blocked) X.S?.duelHit?.(c === me); sound.play(r.blocked ? spec.sounds.press : spec.sounds.right); setTimeout(() => c.classList.remove("hit", "blocked"), 1100); };
     return {
       labels: { check: "Check", hint: "Hint", next: "Continue", finish: "Continue", submit: "Check", notYet: "" }, alive: () => app.screenId === id && !!X.hud, setQuestion(p) { q.status.textContent = ""; clear(q.host).append(p); toTop(q.box); }, questionHeader: (x) => el("div", { class: "q-skill" }, x.skill_title), help, effect() {}, setProgress() {}, status(t) { q.status.textContent = t || ""; },
-      onLeave(f) { onLeave = f; }, onShield(f) { onShield = f; }, onMessage(f) { onMsg = f; }, notice(t, fatal) { q.status.textContent = t; if (fatal) q.host.append(btn("Back", () => app.go("battle-menu"))); },
+      put(n) { q.status.textContent = ""; clear(q.host).append(n); toTop(q.box); }, onLeave(f) { onLeave = f; }, onShield(f) { onShield = f; }, onMessage(f) { onMsg = f; }, notice(t, fatal) { q.status.textContent = t; if (fatal) q.host.append(btn("Back", () => app.go("battle-menu"))); },
       searching(on) { clear(q.host); if (on) q.host.append(el("p", {}, "Looking for a classmate. They need to choose “Find a classmate” too.")); them.classList.toggle("away", on); }, waiting(on) { wait.classList.toggle("hidden", !on); },
-      render(st) { const v = st.view; if (!v) return; me.querySelector("strong").textContent = callSign(key, v.me.sign); them.querySelector("strong").textContent = callSign(key, v.them.sign) + (st.kind === "computer" ? " (computer)" : ""); five(me, v.me.progress); five(them, v.them.progress);
-        round.textContent = `Round ${v.round}${v.round_ms_left !== null && !v.winner ? `, ${Math.ceil(v.round_ms_left / 1000)} seconds left` : ""}`; shield.disabled = v.me.shield_used || v.me.answered; shield.textContent = v.me.shield_up ? W.shieldUp : v.me.shield_used ? W.shieldUsed : W.shield; burst.textContent = v.me.streak >= 2 ? W.burst : "";
+      render(st) { const v = st.view; if (!v) return; me.querySelector("strong").textContent = v.me.name || callSign(key, v.me.sign); them.querySelector("strong").textContent = (v.them.name || callSign(key, v.them.sign)) + (st.kind === "computer" ? " (computer)" : ""); five(me, v.me.progress); five(them, v.them.progress);
+        round.textContent = v.title || `Round ${v.round}${v.round_ms_left !== null && !v.winner ? `, ${Math.ceil(v.round_ms_left / 1000)} seconds left` : ""}`; shield.disabled = v.me.shield_used || v.me.answered; shield.textContent = v.me.shield_up ? W.shieldUp : v.me.shield_used ? W.shieldUsed : W.shield; burst.textContent = v.me.streak >= 2 ? W.burst : "";
         for (const [c, mine] of [[me, true], [them, false]]) { const m = [...v.msgs].reverse().find((x) => !!x.mine === mine); c.querySelector(".wx-say").textContent = m ? MESSAGES[m.code] || "" : ""; } },
       roundResult(r) { flash(me, r.me); setTimeout(() => flash(them, r.them), 650); },
       finish(v, again) { const won = v.winner === "me", draw = v.winner === "draw"; sound.play(won ? spec.sounds.done : spec.sounds.press); shield.disabled = true; clear(q.host).append(el("div", { class: "wx-result" }, el("h2", {}, won ? W.won : draw ? W.draw : W.lost), el("p", {}, v.forfeit === "them" ? "The other player had to leave." : won ? "Well played." : draw ? "You were perfectly matched." : "Every question you answered still counts as practice."), el("div", { class: "row" }, btn("Go again", again, "primary"), btn("Back", () => app.go("battle-menu"), "ghost")))); },
@@ -171,5 +177,5 @@ export function makeWorld(spec) {
   /** A clear stage for the story: everything of the home screen put away, the world still there behind. */
   function host(app, name) { if (name) show(app, name, name === "play" ? null : views().home, { dim: name === "story" ? 0.55 : 0, blur: name === "story" ? 0.35 : 0 }); return { world: key, S: X.S, root: X.root, hud: X.hud }; }
   void zoneNow; void cos0;
-  return { enter, leave, home, explore, frame, roundDone, placementIntro, placementResults, battleMenu, battleScreen, rewards, goal, me, updated, unlocked, host };
+  return { enter, leave, home, explore, frame, roundDone, placementIntro, placementResults, battleMenu, battleLobby, battleScreen, rewards, goal, me, updated, unlocked, host };
 }
