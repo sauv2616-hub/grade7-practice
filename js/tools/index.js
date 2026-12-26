@@ -1,18 +1,18 @@
 // The interactive tools. Each mount(root, config, ctx) returns { get(), lock(), focus() }.
 // If config.ask is set, the tool is for exploring only and the answer is given in the "ask" answer area below it.
 const LOADERS = {
-  numberline: () => import("./numberline.js?v=202612252156"),
-  grid: () => import("./grid.js?v=202612252156"),
-  tiles: () => import("./tiles.js?v=202612252156"),
-  blocks: () => import("./blocks.js?v=202612252156"),
-  survey: () => import("./survey.js?v=202612252156"),
-  graph: () => import("./graph.js?v=202612252156"),
-  infographic: () => import("./infographic.js?v=202612252156"),
-  shape3d: () => import("./shape3d.js?v=202612252156"),
-  compass: () => import("./compass.js?v=202612252156"),
-  net: () => import("./net.js?v=202612252156"),
-  budget: () => import("./budget.js?v=202612252156"),
-  sentence: () => import("./sentence.js?v=202612252156"),
+  numberline: () => import("./numberline.js?v=202612252317"),
+  grid: () => import("./grid.js?v=202612252317"),
+  tiles: () => import("./tiles.js?v=202612252317"),
+  blocks: () => import("./blocks.js?v=202612252317"),
+  survey: () => import("./survey.js?v=202612252317"),
+  graph: () => import("./graph.js?v=202612252317"),
+  infographic: () => import("./infographic.js?v=202612252317"),
+  shape3d: () => import("./shape3d.js?v=202612252317"),
+  compass: () => import("./compass.js?v=202612252317"),
+  net: () => import("./net.js?v=202612252317"),
+  budget: () => import("./budget.js?v=202612252317"),
+  sentence: () => import("./sentence.js?v=202612252317"),
 };
 
 export function mountTool(root, w, ctx) {
@@ -26,7 +26,7 @@ export function mountTool(root, w, ctx) {
   let api = null, askApi = null;
   const ready = Promise.all([
     LOADERS[w.tool]().then((m) => { holder.textContent = ""; api = m.mount(holder, w.config, ctx); return api; }),
-    w.config.ask ? import("../widgets/index.js?v=202612252156").then((m) => { askApi = m.mountWidget(askHolder, w.config.ask, ctx); return askApi; }) : null,
+    w.config.ask ? import("../widgets/index.js?v=202612252317").then((m) => { askApi = m.mountWidget(askHolder, w.config.ask, ctx); return askApi; }) : null,
   ]).catch(() => { holder.textContent = "This tool could not load. Check your internet connection and reload the page."; });
   return {
     ready,

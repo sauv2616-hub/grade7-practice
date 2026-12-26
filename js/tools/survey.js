@@ -1,6 +1,6 @@
 // Simulated survey or experiment. The student collects results in batches, then tallies and organizes them
 // in a frequency table (counts, and percents when asked). Response: { counts: [...], percents?: [...] }.
-import { el } from "../dom.js?v=202612252156";
+import { el } from "../dom.js?v=202612252317";
 
 export function mount(root, cfg) {
   const data = cfg.data;             // every result, in the order they are collected
