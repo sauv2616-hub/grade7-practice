@@ -1,5 +1,5 @@
 // Grows the forest's plants: trunks with buttress roots, limbs, twigs, and sprays of leaves cut from the leaf sheet.
-import { fbm3, rng, T } from "../../engine/stage.js?v=202612252156";
+import { fbm3, rng, T } from "../../engine/stage.js?v=202612252317";
 
 const V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0);
 class Mesh {
