@@ -1,8 +1,8 @@
 // The Wizarding Academy: one great ten-sided library. Seven of its ground arches open on a chamber, one for each strand: shuttered,
 // then candlelit, then enchanted. The class restores the rose window petal by petal. Candlelight is worked out in the shader
 // (every wall knows where its own candles stand), so hundreds of flames cost almost nothing.
-import { aftermath } from "../../games/after.js?v=202612252143";
-import { airDome, beam, createLoader, createStage, motes, patch, rng, setAir, T, triNormals, triplanar } from "../../engine/stage.js?v=202612252143";
+import { aftermath } from "../../games/after.js?v=202612252156";
+import { airDome, beam, createLoader, createStage, motes, patch, rng, setAir, T, triNormals, triplanar } from "../../engine/stage.js?v=202612252156";
 
 const A36 = Math.PI / 5, BAY = { B: 2, C: 3, D: 4, E: 5, F: 6, LB2: 7, LB3: 8 }, KIT = { B: 0, C: 1, D: 2, E: 3, F: 4, LB2: 5, LB3: 6 };
 const TINT = { B: "#ffb04a", C: "#54f0c0", D: "#6fa8ff", E: "#b48cff", F: "#ffd34a", LB2: "#ff6f8e", LB3: "#5fe08a" };
@@ -22,7 +22,7 @@ const NZ = `float h2(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33
 export async function buildAcademy(host, { version = "", onProgress, stages = {}, onTier } = {}) {
   const st = createStage(host, { fov: 50, near: 0.15, far: 1500, sway: 0.07, lean: 0.4, tier: 1, onTier }); if (!st) return null; const { scene, renderer } = st, load = createLoader("assets/wizard/", version); load.progress(onProgress || (() => {}));
   const moonD = V(-0.34, 0.6, -0.72).normalize(), air = setAir({ up: "#060b1c", mid: "#16233f", down: "#0a1020", glow: "#3d5a8c", sun: [-0.42, 0.24, -0.88], focus: 7, density: 0.0072, maxFog: 0.94 });
-  const [hallM, relM, outM, stD, stN, wdD] = await Promise.all([load.glb("hall.glb?v=202612252143"), load.glb("relics.glb?v=202612252143"), load.glb("outside.glb?v=202612252143"), load.tex("stone_d.jpg?v=202612252143", { srgb: true, repeat: 1 }), load.tex("stone_n.jpg?v=202612252143", { repeat: 1 }), load.tex("wood_d.jpg?v=202612252143", { srgb: true, repeat: 1 })]);
+  const [hallM, relM, outM, stD, stN, wdD] = await Promise.all([load.glb("hall.glb?v=202612252156"), load.glb("relics.glb?v=202612252156"), load.glb("outside.glb?v=202612252156"), load.tex("stone_d.jpg?v=202612252156", { srgb: true, repeat: 1 }), load.tex("stone_n.jpg?v=202612252156", { repeat: 1 }), load.tex("wood_d.jpg?v=202612252156", { srgb: true, repeat: 1 })]);
   const U = { uLit: { value: new Array(10).fill(0) }, uEn: { value: new Array(10).fill(0) }, uTint: { value: Array.from({ length: 10 }, () => new T.Color("#ffb050")) }, uT: { value: 0 }, uOrb: { value: new T.Vector4(0, 5.6, 0, 26) }, uOrbC: { value: new T.Color("#58a8ff") }, uWarm: { value: new T.Color(1, 0.5, 0.17) } }; for (const k in BAY) U.uTint.value[BAY[k]].set(TINT[k]);
   const GLOW = "{ vec3 aN=normalize((vec4(normal,0.)*viewMatrix).xyz); vec3 aL=candles(vWp,aN); vec3 aV=normalize(cameraPosition-vWp); outgoingLight+=aL*(diffuseColor.rgb*(1.-metalnessFactor*.75)*1.05+mix(vec3(.02),diffuseColor.rgb,metalnessFactor)*pow(max(1.-abs(dot(aN,aV)),0.),2.)*(1.-roughnessFactor)*2.4+diffuseColor.rgb*metalnessFactor*1.5); }";
   const WP = { common_v: "varying vec3 vWp;", after_v: "vec4 wp_=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwp_=instanceMatrix*wp_;\n#endif\nvWp=(modelMatrix*wp_).xyz;" };
