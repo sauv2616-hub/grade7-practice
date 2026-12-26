@@ -1,12 +1,12 @@
 // Runs one story chapter from start to finish: the blurb, the way in, the game itself, lives, pause, the ending and the way home.
 // The rules come from rules.js, the look from the world's skin. The server hands out the attempt and records how it went.
-import { call } from "../api.js?v=202612252156";
-import { announce, clear, el, html } from "../dom.js?v=202612252156";
-import { getPrefs, reduceMotion, setPref, sound } from "../worlds/core.js?v=202612252156";
-import { HUD, KIND_TEXT, outfit, STORY } from "./story.js?v=202612252156";
-import { KINDS, makeGame } from "./rules.js?v=202612252156";
+import { call } from "../api.js?v=202612252317";
+import { announce, clear, el, html } from "../dom.js?v=202612252317";
+import { getPrefs, reduceMotion, setPref, sound } from "../worlds/core.js?v=202612252317";
+import { HUD, KIND_TEXT, outfit, STORY } from "./story.js?v=202612252317";
+import { KINDS, makeGame } from "./rules.js?v=202612252317";
 
-const SKINS = { space: () => import("./space.js?v=202612252156"), sea: () => import("./sea.js?v=202612252156"), wizard: () => import("./wizard.js?v=202612252156"), forest: () => import("./forest.js?v=202612252156") };
+const SKINS = { space: () => import("./space.js?v=202612252317"), sea: () => import("./sea.js?v=202612252317"), wizard: () => import("./wizard.js?v=202612252317"), forest: () => import("./forest.js?v=202612252317") };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), kits = new Map();
 /** The world's game models, loaded once per visit to that world. */
 export async function skinOf(world, S) { const m = await SKINS[world](); if (kits.get(world)?.S !== S) kits.set(world, { S, k: m.load(S, "") }); return { m, k: await kits.get(world).k }; }
@@ -23,7 +23,7 @@ export async function veil(root, world, change) {
 export function playChapter(app, host, o, done) {
   const { world, S, root } = host, T = STORY[world], C = T.chapters[o.chapter], kind = KINDS[o.chapter], fx = (n) => sound.fx(world, n);
   const gm = el("section", { class: `gm gm-${world} k-${kind}`, "aria-label": C.name }); root.append(gm); root.classList.add("gm-on");
-  let G = null, view = null, play = null, paused = false, gone = false, ended = false, beatT = 0, timers = []; const keys = new Set(), ptr = { nx: 0, ny: 0, used: false, down: false }; let held = 0, hoverT = 0, spoke = 0;
+  let G = null, view = null, play = null, paused = false, gone = false, ended = false, beatT = 0, timers = []; const keys = new Set(), ptr = { nx: 0, ny: 0, used: false, down: false }; let held = 0, hoverT = 0, spoke = 0, keyed = null; const way = (a, b) => { let w = 0; for (const k of keys) if (k === a) w = -1; else if (k === b) w = 1; return w; };
   const stop = () => { if (gone) return; gone = true; timers.forEach(clearInterval); removeEventListener("keydown", kd, true); removeEventListener("keyup", ku); removeEventListener("blur", blur); document.removeEventListener("visibilitychange", hide); app.playing = false; };
   const close = (result) => { stop(); const end = () => { S?.setMode(null); view?.dispose(); gm.remove(); root.classList.remove("gm-on", "gm-live"); done(result); }; if (view && S?.mode) veil(root, world, end); else end(); };
 
@@ -48,13 +48,13 @@ export function playChapter(app, host, o, done) {
     const p = S.pos.toArray(), a = S.at.toArray(); S.glide({ pos: p.map((c, i) => c + (a[i] - c) * 0.22), at: a, fov: S.fov * 1.25 }, 900);
     await veil(root, world, async () => { if (gone) return; blurb.remove(); gm.append(hud.el); root.classList.add("gm-live"); app.playing = true; S.setMode({ scene: view.scene, camera: view.camera, frame, sun: view.sun, rays: view.rays, shadows: view.shadows }); S.tune({ dim: 0, focusBlur: 0, exposure: 1.1, ...view.look }, 0); });
     if (gone) return; gm.focus?.(); say(C.start, 6000); announce(`${C.start} ${KIND_TEXT[kind][0]}`);
-    timers.push(setInterval(() => { if (!ended && document.visibilityState === "visible") call("practice", { action: "game_beat", play_id: play.play_id, lives: G.lives, checkpoint: G.checkpoint, paused }).catch(() => {}); }, 20000));
+    timers.push(setInterval(() => { if (!ended && document.visibilityState === "visible") call("practice", { action: "game_beat", play_id: play.play_id, lives: G.lives, checkpoint: G.checkpoint, paused }).then((r) => { if (r?.locked) shut(); }).catch(() => {}); }, 20000));
   }
   function say(t, ms = 4600) { hud.say(t); clearTimeout(spoke); spoke = setTimeout(() => hud.say(""), ms); }
   function frame(dt, t) {
     if (paused) { view.frame(0, t, null); return; }
     held = Math.max(0, held - dt); let ev = [];
-    if (kind === "dodge") { const kx = (keys.has("r") ? 1 : 0) - (keys.has("l") ? 1 : 0), ky = (keys.has("u") ? 1 : 0) - (keys.has("d") ? 1 : 0); if (kx || ky) ptr.used = false; ev = G.step(dt, { kx, ky, x: ptr.used ? ptr.nx * G.hx * 1.45 : kx || ky || !ptr.key ? null : null, y: ptr.used ? ptr.ny * G.hy * 1.5 : null }); }
+    if (kind === "dodge") { const kx = way("l", "r"), ky = way("d", "u"); ev = G.step(dt, { kx, ky, x: ptr.used ? ptr.nx * G.hx * 1.45 : null, y: ptr.used ? ptr.ny * G.hy * 1.5 : null }); }
     else if (kind === "puzzle") { ev = G.step(dt); if (ptr.used && !G.testing) { const c = view.under(ptr.nx, ptr.ny); if (c && c !== view.sel) view.pick(c); } }
     else { hoverT += dt; if (ptr.used && !view.over) { const f = view.seek(ptr.nx, ptr.ny, easy ? 170 : 46); view.target = f; } if (easy && !ptr.used && !view.target) view.nearest(); if ((ptr.down || keys.has("fire") || (easy && view.target && view.target.d < 0.8)) && !G.over && view.intro > 0.35 && G.cool <= 0) { if (!view.target && !ptr.used) view.nearest(); if (G.fire(view.target, view.aim.clone())) { view.shoot(); fx("fire"); } } ev = G.step(dt); }
     if (ev.length) { view.event(ev); for (const e of ev) heard(e); } hud.update(G, view); view.frame(dt, t, ptr);
@@ -69,7 +69,7 @@ export function playChapter(app, host, o, done) {
     ended = true; app.playing = false; root.classList.remove("gm-live"); hud.over(); if (won) say(C.won, 9000);
     const sent = (async () => { for (let n = 0; ; n++) try { return await call("practice", { action: "game_end", play_id: play.play_id, won, lives: G.lives, checkpoint: G.checkpoint }); } catch (e) { if (n > 3 || e.code === "signed_out" || (e.status && e.status < 500 && e.code !== "too_soon")) return null; await wait(1500 * (n + 1)); } })();
     await wait(won ? (reduceMotion() ? 2200 : view.endMs || 5200) : 2400); const st = await sent; if (gone) return; if (st) app.data.story = st;
-    const last = won && o.chapter === 6 && !o.replay && !o.test, tail = won ? (last ? el("p", { class: "gm-next" }, T.next) : null) : o.test || o.replay ? null : el("p", { class: "gm-next" }, "About eight more questions opens another try, and you'll start from " + (G.checkpoint ? "halfway." : "the beginning."));
+    const last = won && o.chapter === 6 && !o.replay && !o.test, tail = won ? (last ? el("p", { class: "gm-next" }, T.next) : null) : o.test || o.replay ? null : el("p", { class: "gm-next" }, "A little more practice opens another try, and you'll start from " + (G.checkpoint ? "halfway." : "the beginning."));
     const c = card(`after ${won ? "won" : "lost"}`, el("h1", {}, won ? (last ? "The end, for now" : C.name) : "Not this time"), el("p", { class: "gm-story" }, won ? C.after : C.lost), tail, st ? null : el("p", { class: "gm-err" }, "This couldn't be saved just now, so the chapter may ask to be played again."), el("div", { class: "row" }, btn("Carry on", () => close({ won, chapter: o.chapter }), "primary"), o.test || o.replay ? btn("Play it again", () => { stop(); view.dispose(); S.setMode(null); gm.remove(); root.classList.remove("gm-on"); playChapter(app, host, o, done); }) : null)); gm.append(c); c.querySelector(".primary").focus({ preventScroll: true });
   }
 
@@ -81,19 +81,25 @@ export function playChapter(app, host, o, done) {
     menu = card("pause", el("h1", {}, "Paused"), el("div", { class: "gm-how" }, el("p", {}, KIND_TEXT[kind][0]), el("p", {}, KIND_TEXT[kind][1])), el("div", { class: "row" }, btn("Keep playing", () => pause(false), "primary"), btn("Leave for now", () => leave(), "ghost")), el("div", { class: "row" }, tog("Sound", () => !!getPrefs().sound, (v) => { setPref("sound", v); }), tog("Less motion", () => reduceMotion(), (v) => { setPref("motion", v ? "reduce" : "full"); view.calm = v; })), el("p", { class: "gm-small" }, "Leaving doesn't cost anything. You can come back to this chapter any time."),
       app.data.story?.tester ? el("div", { class: "row gm-test" }, el("span", {}, "Tester"), btn("Refill lives", () => { G.lives = 5; hud.update(G, view); }, "small"), btn("To halfway", () => { G.jump("checkpoint"); if (kind === "puzzle") view.load(); pause(false); }, "small"), btn("To the ending", () => { G.jump("end"); if (kind === "puzzle") view.load(); pause(false); }, "small")) : null); gm.append(menu); menu.querySelector(".primary").focus({ preventScroll: true });
   }
+  /** The teacher locked the games: stop kindly, keep the place. */
+  function shut() {
+    if (ended || gone) return; ended = true; paused = true; app.playing = false; menu?.remove(); menu = null; keys.clear(); root.classList.remove("gm-live"); if (app.data.story) app.data.story.mode = "off";
+    const c = card("pause", el("h1", {}, "Time to stop"), el("p", { class: "gm-story" }, "Your teacher has locked the games for now. Your place in the story is saved."), el("div", { class: "row" }, btn("Back to practice", () => close(null), "primary"))); gm.append(c); c.querySelector(".primary").focus({ preventScroll: true }); announce("Your teacher has locked the games for now. Your place is saved.");
+  }
   async function leave() { stop(); call("practice", { action: "game_beat", play_id: play.play_id, lives: G.lives, checkpoint: G.checkpoint }).catch(() => {}); menu?.remove(); close(null); }
 
   // ---------------------------------------------------------------- pointer and keys
   const at = (e) => { const b = gm.getBoundingClientRect(); ptr.nx = ((e.clientX - b.left) / b.width) * 2 - 1; ptr.ny = -(((e.clientY - b.top) / b.height) * 2 - 1); };
-  gm.addEventListener("pointermove", (e) => { if (e.target.closest("button,.gm-card")) return; at(e); ptr.used = true; });
-  gm.addEventListener("pointerdown", (e) => { if (e.target.closest("button,.gm-card") || !S?.mode || paused) return; at(e); ptr.used = true; ptr.down = true; if (kind === "puzzle" && !ended) { const c = view.under(ptr.nx, ptr.ny); if (c) { view.pick(c); turn(e.button === 2 || e.shiftKey ? -1 : 1); } } });
+  gm.addEventListener("pointermove", (e) => { if (e.target.closest("button,.gm-card")) return; at(e);
+    if (keyed) { keyed.x ??= e.clientX; keyed.y ??= e.clientY; if (keys.size || Math.hypot(e.clientX - keyed.x, e.clientY - keyed.y) < 60) return; keyed = null; } ptr.used = true; }); // a bump of the mouse never takes over from the keys
+  gm.addEventListener("pointerdown", (e) => { if (e.target.closest("button,.gm-card") || !S?.mode || paused) return; at(e); keyed = null; ptr.used = true; ptr.down = true; if (kind === "puzzle" && !ended) { const c = view.under(ptr.nx, ptr.ny); if (c) { view.pick(c); turn(e.button === 2 || e.shiftKey ? -1 : 1); } } });
   addEventListener("pointerup", () => (ptr.down = false), { signal: undefined }); gm.addEventListener("contextmenu", (e) => { if (S?.mode) e.preventDefault(); });
   function turn(d) { const o2 = view.sel; if (o2 && G.turn(o2.c.x, o2.c.y, d)) { fx("turn"); view.turned(o2); } }
   const MAP = { ArrowLeft: "l", ArrowRight: "r", ArrowUp: "u", ArrowDown: "d", KeyA: "l", KeyD: "r", KeyW: "u", KeyS: "d", Space: "fire", Enter: "fire" };
   function kd(e) {
     if (!S?.mode || ended) return; if (e.key === "Escape" || e.code === "KeyP") { e.preventDefault(); e.stopPropagation(); return pause(!paused); } if (paused || e.metaKey || e.ctrlKey || e.altKey) return; const k = MAP[e.code], onB = e.target.closest?.("button"); if (!k && !["KeyT", "KeyH"].includes(e.code)) return; if (onB && k === "fire") return; e.preventDefault(); if (onB) onB.blur();
     if (kind === "puzzle") { if (e.code === "KeyT") return doTest(); if (e.code === "KeyH") return doHint(); ptr.used = false; if (k === "fire") { if (!e.repeat) { if (!view.sel) view.move(0, 0); turn(e.shiftKey ? -1 : 1); } } else view.move(k === "r" ? 1 : k === "l" ? -1 : 0, k === "d" ? 1 : k === "u" ? -1 : 0); return; }
-    if (kind === "defend" && k !== "fire") { ptr.used = false; if (!e.repeat || held <= 0) { if (k === "u" || k === "d") view.nearest(); else view.next(k === "r" ? 1 : -1); held = 0.16; } return; } if (kind === "defend") { if (!e.repeat && !ptr.used && !view.target) view.nearest(); } if (k) keys.add(k);
+    if (kind === "defend" && k !== "fire") { ptr.used = false; if (!e.repeat || held <= 0) { if (k === "u" || k === "d") view.nearest(); else view.next(k === "r" ? 1 : -1); held = 0.16; } return; } if (kind === "defend") { if (!e.repeat && !ptr.used && !view.target) view.nearest(); } if (k) { if (kind === "dodge" && k !== "fire") { ptr.used = false; if (!e.repeat || !keyed) keyed = {}; } if (!e.repeat) { keys.delete(k); keys.add(k); } }
   }
   const ku = (e) => keys.delete(MAP[e.code]), blur = () => { keys.clear(); ptr.down = false; }, hide = () => { if (document.hidden) pause(true); };
   addEventListener("keydown", kd, true); addEventListener("keyup", ku); addEventListener("blur", blur); document.addEventListener("visibilitychange", hide);

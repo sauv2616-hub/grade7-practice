@@ -1,8 +1,8 @@
 // What each finished chapter leaves behind in the home scene. Seven lines of story, told by the place itself.
 // Every piece is one group; the newest one grows into place while the student watches.
-import { beam, createLoader, motes, rng, T } from "../engine/stage.js?v=202612252156";
-import { halo, V } from "./fx.js?v=202612252156";
-import { group, kitsOf, lamp, ss } from "./views.js?v=202612252156";
+import { beam, createLoader, motes, rng, T } from "../engine/stage.js?v=202612252317";
+import { halo, V } from "./fx.js?v=202612252317";
+import { group, kitsOf, lamp, ss } from "./views.js?v=202612252317";
 
 const glow = (c, k = 3) => new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k) });
 const put = (o, x, y, z, s = 1, ry = 0) => { o.position.set(x, y, z); o.scale.setScalar(s); o.rotation.y = ry; return o; };
@@ -63,7 +63,7 @@ export function aftermath(world, st) {
   st.onTick((t, dt) => { if (st.mode) return; for (const [f, id] of ticks) if (G[id]?.visible) f(t); for (const id in age) { age[id] += dt; G[id].scale.setScalar(Math.max(0.001, ss(0.6, 3, age[id]))); if (age[id] > 3) delete age[id]; } });
   return async function setStory(done = [], newest = 0, c = null) {
     colour(c); if (!done.length) { for (const g of Object.values(G)) g.visible = false; return; }
-    try { kit ||= createLoader("assets/games/").glb(`${FILE[world]}.glb?v=202612252156`).then((g) => kitsOf(g, { light: lamp("#ffb65a", 6) })); const K = await kit; let id = 0; made ||= MAKE[world](st, K, (f) => ticks.push([f, id]));
+    try { kit ||= createLoader("assets/games/").glb(`${FILE[world]}.glb?v=202612252317`).then((g) => kitsOf(g, { light: lamp("#ffb65a", 6) })); const K = await kit; let id = 0; made ||= MAKE[world](st, K, (f) => ticks.push([f, id]));
       for (id = 1; id <= 6; id++) { const on = done.includes(id); if (on && !G[id]) { const g = made[id](); g.name = "story"; G[id] = g; st.scene.add(g); } if (G[id]) { G[id].visible = on; if (id === newest) { age[id] = 0; G[id].scale.setScalar(0.001); } } }
       if (st.renderer?.shadowMap) st.renderer.shadowMap.needsUpdate = true; if (newest) setTimeout(() => { if (st.renderer?.shadowMap) st.renderer.shadowMap.needsUpdate = true; }, 3200);
     } catch (e) { kit = null; console.warn("Story pieces could not load:", e?.message); }

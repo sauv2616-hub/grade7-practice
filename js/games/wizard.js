@@ -1,8 +1,8 @@
 // The Fading Library: six chapters in and around the Wizarding Academy, built from its own hall, towers, books, candles and stone.
-import { airDome, beam, createLoader, motes, patch, rng, T, triNormals, triplanar } from "../engine/stage.js?v=202612252156";
-import { Bolts, halo, rush, Swarm, V } from "./fx.js?v=202612252156";
-import { DODGE } from "./rules.js?v=202612252156";
-import { armGeo, coreMat, damp, DefendView, DodgeView, group, kitsOf, lamp, PuzzleView, scenery, signTex, ss } from "./views.js?v=202612252156";
+import { airDome, beam, createLoader, motes, patch, rng, T, triNormals, triplanar } from "../engine/stage.js?v=202612252317";
+import { Bolts, halo, rush, Swarm, V } from "./fx.js?v=202612252317";
+import { DODGE } from "./rules.js?v=202612252317";
+import { armGeo, coreMat, damp, DefendView, DodgeView, group, kitsOf, lamp, PuzzleView, scenery, signTex, ss } from "./views.js?v=202612252317";
 
 const std = (color, rough = 0.6, metal = 0, o = {}) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o });
 const glow = (color, k = 4) => new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(k) });
@@ -15,7 +15,7 @@ const lancet = (w, h) => { const s = new T.Shape(), r = w / 2, y = h - w * 0.87;
 const archLine = (w, h) => new T.CatmullRomCurve3(lancet(w, h).getPoints(10).slice(1, -1).map((p) => V(p.x, p.y, 0)), false, "catmullrom", 0.05);
 
 export async function load(S) {
-  const g = await createLoader("assets/games/").glb("wizard.glb?v=202612252156"), k = S.kit, bright = (e, o = {}) => (m) => Object.assign(m, { envMapIntensity: e }, o);
+  const g = await createLoader("assets/games/").glb("wizard.glb?v=202612252317"), k = S.kit, bright = (e, o = {}) => (m) => Object.assign(m, { envMapIntensity: e }, o);
   const K = kitsOf(g, { light: lamp("#ffc070", 7), gold: bright(2.4), bronze: bright(2.6), robe: bright(1.3, { side: T.DoubleSide }), cover: bright(1.6), stone: bright(1.4), paper: bright(1.1, { side: T.DoubleSide }), iron: bright(2) });
   const stone = (color, scale = 0.3, o = {}) => triNormals(triplanar(std(color, 0.86, 0), { map: k.stD, normal: k.stN, scale, color: "{ float g=dot(tc,vec3(.333)); diffuseColor.rgb=diffuseColor.rgb/max(tc,vec3(.02))*(.35+g*1.9); }" + (o.color || ""), own: !!o.own, uniforms: o.uniforms || {}, common: o.common || "", light: o.light || "" }, "wz" + (o.key || "") + (o.own ? "o" : "")), 0.6);
   return { ...k, g: K, stone };
@@ -205,3 +205,6 @@ export function showcase(S, K, { wear, powers }) {
   let me = null; const turn = new T.Group(); turn.position.y = 2.1; sc.add(turn); v.G = { guard: 0 }; v.dress = (w) => { if (me) turn.remove(me); me = apprentice(K, w); me.scale.setScalar(1.35); turn.add(me); for (const q of v.trails) q.m.removeFromParent(); v.trails = []; if (w.trail) for (const x of [-1.6, 1.6]) v.addTrail(V(x, 0, 1.2), { color: w.trail.color, tip: w.trail.tip, width: 0.22, wave: w.trail.id === "trail2" ? 1 : 0, dots: w.trail.id === "trail1" ? 0.6 : 0 }); }; v.dress(wear, powers);
   const P = V(), D = V(), off = [V(-1.6, 0.25, 1.2), V(1.6, 0.25, 1.2)]; v.frame = (dt, t) => { v.t += dt; K.U.uT.value = t; turn.rotation.y = 2.6 + (v.calm ? 0 : v.t * 0.26); turn.position.y = 2.1 + Math.sin(t * 0.8) * 0.1; ring.rotation.z = t * 0.08; D.set(0, 0, 0.14).applyQuaternion(turn.quaternion); v.trails.forEach((q, i) => q.tick(me.localToWorld(P.copy(off[i])), v.camera, t, D)); const n = S.narrow, c = v.camera; c.position.set(n ? 0 : 1.7, 3.9, 9.2); c.lookAt(n ? 0 : 1.7, n ? 1.4 : 2.5, 0); c.fov = n ? 60 : 44; v.base(dt, t); }; v.frame(0, 0); return v;
 }
+
+/** The student's apprentice on their flying book, for the home screen. */
+export const craft = (K, wear) => apprentice(K, wear);
