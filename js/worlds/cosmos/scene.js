@@ -1,7 +1,8 @@
 // Outer Space: the place itself. Home is a ship drifting past a vast ringed giant with the class station in orbit. Each subject
 // is a star system; each strand is a planet whose night side fills with city lights as its skills grow.
-import { aftermath } from "../../games/after.js?v=202612252156";
-import { createLoader, createStage, motes, patch, rng, setAir, T } from "../../engine/stage.js?v=202612252156";
+import { aftermath } from "../../games/after.js?v=202612252317";
+import { dock } from "../../games/dock.js?v=202612252317";
+import { createLoader, createStage, motes, patch, rng, setAir, T } from "../../engine/stage.js?v=202612252317";
 
 const NOISE = `
 float h31(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
@@ -77,7 +78,7 @@ export async function buildSpace(host, { version = "", onProgress, stages = {}, 
   const st = createStage(host, { fov: 42, near: 0.3, far: 9000, sway: 0.1, lean: 0.55, onTier }); if (!st) return null; const { scene, renderer } = st, load = createLoader("assets/space/", version); load.progress(onProgress || (() => {}));
   setAir({ up: "#000", mid: "#000", down: "#000", glow: "#000", sun: [0, 1, 0], density: 0, maxFog: 0 }); scene.fog = null; const V = (...a) => new T.Vector3(...a);
   const sky = galaxy(renderer); scene.background = sky.texture; scene.backgroundRotation.set(0.25, 2.2, 0.1); scene.backgroundIntensity = 1.35; const field = stars(9000); scene.add(field); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromCubemap(sky.texture).texture; scene.environmentIntensity = 4; pm.dispose();
-  const [shipM, baseM] = await Promise.all([load.glb("ship.glb?v=202612252156"), load.glb("station.glb?v=202612252156")]);
+  const [shipM, baseM] = await Promise.all([load.glb("ship.glb?v=202612252317"), load.glb("station.glb?v=202612252317")]);
   // home light: a warm sun off to the right, a cold bounce from the giant
   const sunDir = V(0.86, 0.3, -0.42).normalize(), key = new T.DirectionalLight("#ffe2bd", 5.2); key.position.copy(sunDir).multiplyScalar(60); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 10, far: 120 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; scene.add(key, key.target); const fill = new T.DirectionalLight("#b9c6ff", 1.9); fill.position.set(-26, 22, 40); scene.add(fill);
   const far = sunBall(60, "#ffb066", "#fff2d8"); far.position.copy(sunDir).multiplyScalar(3600); scene.add(far);
@@ -124,10 +125,10 @@ export async function buildSpace(host, { version = "", onProgress, stages = {}, 
   // small craft going to and from the station, seen only as running lights
   const craft = [0, 1, 2, 3].map((i) => { const g = new T.Group(); for (const [x, c] of [[0, [4, 3, 1.6]], [0.32, [0.5, 1.6, 4]]]) { const m = new T.Mesh(new T.SphereGeometry(0.085, 8, 6), new T.MeshBasicMaterial({ color: new T.Color(...c) })); m.position.x = x; g.add(m); } const h = new T.Mesh(new T.CapsuleGeometry(0.13, 0.5, 4, 10).rotateZ(Math.PI / 2), new T.MeshStandardMaterial({ color: "#8d96a8", roughness: 0.5, metalness: 0.5 })); h.position.x = 0.15; g.add(h); scene.add(g); const a = i * 1.7; g.userData = { p: new T.CatmullRomCurve3([V(-9, 9.5, -72), V(6 + i * 9, 12 - i * 3, -62 + i * 5), V(46, 20 - i * 9, -86), V(20, 4 + i * 5, -120), V(-14, 14, -96)], true), k: a / 6, s: 0.007 + i * 0.0016 }; return g; });
   st.onTick((t) => { for (const g of craft) { g.visible = st.pos.length() < 600; const u = (g.userData.k + t * g.userData.s) % 1; g.userData.p.getPointAt(u, g.position); g.lookAt(g.userData.p.getPointAt((u + 0.004) % 1, vel)); g.rotateY(Math.PI / 2); } vel.set(0, 0, 0); });
-  const badge = new T.Object3D(); badge.position.set(0, 0.7, -2.3); hull.add(badge);
+ 
   const rockMat = (color = "#8d7f74", extra = {}) => patch(new T.MeshStandardMaterial({ color, roughness: 0.95, ...extra }), { t: { value: 0 } }, { common_v: "varying vec3 vO;", vertex: "vO=position;", common_f: "varying vec3 vO;" + NOISE, color: "float gr=fbm3(vO*5.), g2=fbm3(vO*19.+3.); diffuseColor.rgb*=(.35+.95*gr)*(.55+.9*g2);" }, "spacerock");
   /** What the story games borrow, so they are made of exactly the same things as this scene. */
-  const now = { paint: "#c9cdd6", glow: "#5aa9ff", kit: 0 }, kit = { sky, stars, planet, sunBall, rock, rockMat, NOISE, makeShip, shipM, baseM, env: scene.environment, now };
-  Object.assign(st, { kit, ship, stationAt: base.position }); return Object.assign(st, { setStory: aftermath("space", st), kit, zones, systems, setZone, setGoal, showOther, ship, spots: { math: V(1900, 560, -3300), language: V(300, 330, -900), goal: base, badge }, stationAt: base.position,
-    setShip: (o) => { Object.assign(now, Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined))); hull.userData.set(o); if (o.glow) engine.color.set(o.glow); }, celebrate: (k) => { const z = zones[k]; if (z) pulse(z.at, z.r * 1.02, z.r * 2.4); else pulse(ship.position, 1, 14); }, duelHit: (mine) => pulse((mine ? ship : other).position, 0.8, 9, mine ? "#79b8ff" : "#ff9a4a") });
+  const now = { paint: "#8a96a8", glow: "#5aa9ff", kit: 0 }, kit = { sky, stars, planet, sunBall, rock, rockMat, NOISE, makeShip, shipM, baseM, env: scene.environment, now };
+  Object.assign(st, { kit, ship, stationAt: base.position }); return Object.assign(st, { setStory: aftermath("space", st), kit, zones, systems, setZone, setGoal, showOther, ship, spots: { math: V(1900, 560, -3300), language: V(300, 330, -900), goal: base }, stationAt: base.position,
+    wear: dock({ st, world: "space", hull, base: (w) => hull.userData.set({ paint: w.colour || now.paint, glow: now.glow, kit: 0 }) }), celebrate: (k) => { const z = zones[k]; if (z) pulse(z.at, z.r * 1.02, z.r * 2.4); else pulse(ship.position, 1, 14); }, duelHit: (mine) => pulse((mine ? ship : other).position, 0.8, 9, mine ? "#79b8ff" : "#ff9a4a") });
 }
