@@ -1,0 +1,31 @@
+/* Teacher page only: dark mode. js/teacher.js sets data-theme on <html>; students' pages never have it. */
+.theme-btn { min-width: 118px; }
+.approve-all { border-left: 5px solid var(--green); margin: 10px 0 14px; }
+.approve-all p { margin: 0; }
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e8ecf6; --soft: #a9b4cc; --line: #35405a; --bg: #10141f; --card: #1a2030;
+  --blue: #3f7ae0; --blue-d: #9cc0ff; --blue-l: #22304f; --green: #63cf9c; --green-l: #173a2b; --orange: #f0a864; --orange-l: #40301d;
+  --purple: #b9a6ff; --purple-l: #2e2850; --red: #ff94a2; --shadow: 0 2px 10px rgba(0, 0, 0, .35);
+}
+html[data-theme="dark"] :is(input.text, select.text, textarea.text) { background: #121827; }
+html[data-theme="dark"] .btn:not(.ghost) { color: #fff; } html[data-theme="dark"] .btn:not(.ghost):hover { background: #3268c7; }
+html[data-theme="dark"] .btn.green, html[data-theme="dark"] .btn.green:hover { background: #1c7d53; }
+html[data-theme="dark"] .btn.orange { background: #a85a12; } html[data-theme="dark"] .btn.danger, html[data-theme="dark"] .btn.danger:hover { background: #a93546; }
+html[data-theme="dark"] table.grid, html[data-theme="dark"] .modal { background: var(--card); }
+html[data-theme="dark"] :is(table.grid, table.data) th { background: #242c40; } html[data-theme="dark"] table.grid tr:hover td { background: #212a3e; }
+html[data-theme="dark"] .pill { background: #2c3650; } html[data-theme="dark"] .pill.ok { background: var(--green-l); } html[data-theme="dark"] .pill.warn { background: var(--orange-l); } html[data-theme="dark"] .pill.bad { background: #46222b; }
+html[data-theme="dark"] .pinbox { background: #4a3d12; color: #ffe9a3; } html[data-theme="dark"] .modal-back { background: rgba(0, 0, 0, .65); }
+html[data-theme="dark"] .goalbar, html[data-theme="dark"] .progress { background: #2c3650; }
+.quote { margin: 0; padding: 10px; background: #f7f9fd; border-radius: 10px; white-space: pre-wrap; } html[data-theme="dark"] .quote { background: #121827; }
+/* Question samples keep their paper white in dark mode: that is how students see them, and every diagram is drawn for white. */
+.sample { background: #fbfcff; }
+html[data-theme="dark"] .sample {
+  color-scheme: light; color: #1f2a44; --ink: #1f2a44; --soft: #5b6886; --line: #d9e0ee; --card: #fff; --blue: #2f6fdb; --blue-d: #2457b0; --blue-l: #e8f0fd; --green: #1f8a5b; --green-l: #e5f5ed; --orange: #c86f1c; --orange-l: #fdf1e4; --red: #b4374a;
+}
+html[data-theme="dark"] .chart svg [fill="#1f2a44"] { fill: #e8ecf6; } html[data-theme="dark"] .chart svg [fill="#6b7a99"] { fill: #a9b4cc; }
+html[data-theme="dark"] .chart svg [stroke="#1f2a44"] { stroke: #a9b4cc; } html[data-theme="dark"] .chart svg [stroke="#6b7a99"] { stroke: #7d89a5; } html[data-theme="dark"] .chart svg [stroke="#e3e8f2"] { stroke: #35405a; }
+html[data-theme="dark"] .chart svg [fill="#2f6fdb"] { fill: #6fa2f5; } html[data-theme="dark"] .chart svg [stroke="#2f6fdb"] { stroke: #6fa2f5; }
+html[data-theme="dark"] .sample :is(input.text, select.text, textarea.text) { background: #fff; }
+html[data-theme="dark"] .sample table.data th { background: #f2f5fb; }
+html[data-theme="dark"] .sample .btn.ghost:hover { background: var(--blue-l); }
