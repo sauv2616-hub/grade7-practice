@@ -1,7 +1,7 @@
 // Picks the right answer area for a question.
-import { mountChoice, mountClick, mountFields, mountMatch, mountNumber, mountOrder } from "./basic.js?v=202612252100";
-import { mountWriting } from "./writing.js?v=202612252100";
-import { mountTool } from "../tools/index.js?v=202612252100";
+import { mountChoice, mountClick, mountFields, mountMatch, mountNumber, mountOrder } from "./basic.js?v=202612252143";
+import { mountWriting } from "./writing.js?v=202612252143";
+import { mountTool } from "../tools/index.js?v=202612252143";
 
 export function mountWidget(root, w, ctx) {
   switch (w.kind) {

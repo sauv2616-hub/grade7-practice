@@ -400,7 +400,7 @@ export function loadCss(name) {
   if (document.querySelector(`link[data-world="${name}"]`)) return Promise.resolve();
   return new Promise((res) => {
     const l = document.createElement("link");
-    l.rel = "stylesheet"; l.href = `css/${name}.css?v=202612252100`; l.dataset.world = name;
+    l.rel = "stylesheet"; l.href = `css/${name}.css?v=202612252143`; l.dataset.world = name;
     l.onload = () => res(); l.onerror = () => res();
     document.head.append(l);
   });

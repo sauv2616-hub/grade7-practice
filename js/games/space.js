@@ -1,13 +1,13 @@
 // The Long Night: six chapters in open space, built from the same ship, station, planets and sky as Outer Space itself.
-import { createLoader, rng, T } from "../engine/stage.js?v=202612252100";
-import { mergeVertices } from "../../vendor/three/BufferGeometryUtils.js?v=202612252100";
-import { Bolts, halo, rush, Swarm, V } from "./fx.js?v=202612252100";
-import { armGeo, coreMat, damp, DefendView, DodgeView, group, iceMat, kitsOf, lamp, PuzzleView, scenery, signTex, ss } from "./views.js?v=202612252100";
+import { createLoader, rng, T } from "../engine/stage.js?v=202612252143";
+import { mergeVertices } from "../../vendor/three/BufferGeometryUtils.js?v=202612252143";
+import { Bolts, halo, rush, Swarm, V } from "./fx.js?v=202612252143";
+import { armGeo, coreMat, damp, DefendView, DodgeView, group, iceMat, kitsOf, lamp, PuzzleView, scenery, signTex, ss } from "./views.js?v=202612252143";
 
 const std = (color, rough = 0.6, metal = 0.4, o = {}) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o }), box = (x, y, z, m, p = [0, 0, 0]) => { const q = new T.Mesh(new T.BoxGeometry(x, y, z), m); q.position.set(...p); q.castShadow = q.receiveShadow = true; return q; };
 
 export async function load(S) {
-  const g = await createLoader("assets/games/").glb("space.glb?v=202612252100"), bright = (e) => (m) => { m.envMapIntensity = e; return m; };
+  const g = await createLoader("assets/games/").glb("space.glb?v=202612252143"), bright = (e) => (m) => { m.envMapIntensity = e; return m; };
   const K = kitsOf(g, { eye: lamp("#ff2a16", 7), light: lamp("#ffbe6a", 4), glow: lamp("#58b4ff", 5), shell: bright(1.7), rib: bright(1.5), dark: bright(1.5), steel: bright(1.7), paint: bright(1.3) }); const smooth = (seed, d) => { const g0 = S.kit.rock(seed, d); g0.deleteAttribute("uv"); g0.deleteAttribute("normal"); const m = mergeVertices(g0, 1e-3); m.computeVertexNormals(); return m; }; return { ...S.kit, rock: smooth, g: K };
 }
 /** The student's own ship: the one from the hangar, or a new one from the workshop. */

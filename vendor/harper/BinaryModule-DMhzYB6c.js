@@ -879,7 +879,7 @@ function to_title_case$1(text) {
 function __wbg_get_imports$1() {
 	return {
 		__proto__: null,
-		"./harper_wasm_slim_bg.js?v=202612252100": {
+		"./harper_wasm_slim_bg.js?v=202612252143": {
 			__proto__: null,
 			__wbg_Error_30c8987f7c2ed4e2: function(arg0, arg1) {
 				return Error(getStringFromWasm0$1(arg0, arg1));
@@ -2240,7 +2240,7 @@ function to_title_case(text) {
 function __wbg_get_imports() {
 	return {
 		__proto__: null,
-		"./harper_wasm_bg.js?v=202612252100": {
+		"./harper_wasm_bg.js?v=202612252143": {
 			__proto__: null,
 			__wbg_Error_30c8987f7c2ed4e2: function(arg0, arg1) {
 				return Error(getStringFromWasm0(arg0, arg1));
@@ -2876,7 +2876,7 @@ function loadGlue(glueFlavor) {
 }
 function getDefaultGlueBinary(binary, glueFlavor) {
 	if (glueFlavor === "slim") return binary;
-	if (binary.includes("harper_wasm_bg.wasm?v=202612252100")) return binary.replace("harper_wasm_bg.wasm?v=202612252100", "harper_wasm_slim_bg.wasm?v=202612252100");
+	if (binary.includes("harper_wasm_bg.wasm?v=202612252143")) return binary.replace("harper_wasm_bg.wasm?v=202612252143", "harper_wasm_slim_bg.wasm?v=202612252143");
 	return null;
 }
 function getInitInput(binary) {

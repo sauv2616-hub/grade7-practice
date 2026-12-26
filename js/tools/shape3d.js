@@ -1,8 +1,8 @@
 // 3D shape and block viewer. Drag (or use the arrow keys / buttons) to turn the object.
 // mode "view": show a solid (prism, pyramid, cylinder, cone) or a block structure; the answer goes in cfg.ask.
 // mode "build": tap squares on the base plan to stack cubes; the 3D view updates. Response: heights[row][col].
-import { el, svgEl } from "../dom.js?v=202612252100";
-import { solidMesh, blocksMesh, project } from "../shared/solids.js?v=202612252100";
+import { el, svgEl } from "../dom.js?v=202612252143";
+import { solidMesh, blocksMesh, project } from "../shared/solids.js?v=202612252143";
 
 export function mount(root, cfg) {
   let yaw = cfg.yaw ?? -0.6, pitch = cfg.pitch ?? 0.45, locked = false;

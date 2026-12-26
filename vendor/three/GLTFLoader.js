@@ -64,9 +64,9 @@ import {
 	VectorKeyframeTrack,
 	SRGBColorSpace,
 	InstancedBufferAttribute
-} from './three.module.js?v=202612252100';
-import { toTrianglesDrawMode } from './BufferGeometryUtils.js?v=202612252100';
-import { clone } from './SkeletonUtils.js?v=202612252100';
+} from './three.module.js?v=202612252143';
+import { toTrianglesDrawMode } from './BufferGeometryUtils.js?v=202612252143';
+import { clone } from './SkeletonUtils.js?v=202612252143';
 
 /**
  * A loader for the glTF 2.0 format.
@@ -125,7 +125,7 @@ import { clone } from './SkeletonUtils.js?v=202612252100';
  * ```
  *
  * @augments Loader
- * @three_import import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js?v=202612252100';
+ * @three_import import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js?v=202612252143';
  */
 class GLTFLoader extends Loader {
 
@@ -284,8 +284,8 @@ class GLTFLoader extends Loader {
 			// If a base path is set, resources will be relative paths from that plus the relative path of the gltf file
 			// Example  path = 'https://my-cnd-server.com/', url = 'assets/models/model.gltf'
 			// resourcePath = 'https://my-cnd-server.com/assets/models/'
-			// referenced resource 'model.bin?v=202612252100' will be loaded from 'https://my-cnd-server.com/assets/models/model.bin?v=202612252100'
-			// referenced resource '../textures/texture.png?v=202612252100' will be loaded from 'https://my-cnd-server.com/assets/textures/texture.png?v=202612252100'
+			// referenced resource 'model.bin?v=202612252143' will be loaded from 'https://my-cnd-server.com/assets/models/model.bin?v=202612252143'
+			// referenced resource '../textures/texture.png?v=202612252143' will be loaded from 'https://my-cnd-server.com/assets/textures/texture.png?v=202612252143'
 			const relativeUrl = LoaderUtils.extractUrlBase( url );
 			resourcePath = LoaderUtils.resolveURL( relativeUrl, this.path );
 

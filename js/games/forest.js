@@ -1,16 +1,16 @@
 // The Quiet Valley: six chapters in the old forest, grown from the same trees, water, stones and light as the Field Guide itself.
-import { airDome, beam, createLoader, fbm3, motes, patch, rng, T, triNormals, triplanar } from "../engine/stage.js?v=202612252100";
-import { bush, fernPlant, sapling, tuft, vines } from "../worlds/forest/grow.js?v=202612252100";
-import { Bolts, halo, rush, Swarm, V } from "./fx.js?v=202612252100";
-import { DODGE } from "./rules.js?v=202612252100";
-import { armGeo, coreMat, damp, DefendView, DodgeView, group, kitsOf, lamp, PuzzleView, scenery, signTex, ss } from "./views.js?v=202612252100";
+import { airDome, beam, createLoader, fbm3, motes, patch, rng, T, triNormals, triplanar } from "../engine/stage.js?v=202612252143";
+import { bush, fernPlant, sapling, tuft, vines } from "../worlds/forest/grow.js?v=202612252143";
+import { Bolts, halo, rush, Swarm, V } from "./fx.js?v=202612252143";
+import { DODGE } from "./rules.js?v=202612252143";
+import { armGeo, coreMat, damp, DefendView, DodgeView, group, kitsOf, lamp, PuzzleView, scenery, signTex, ss } from "./views.js?v=202612252143";
 
 const std = (color, rough = 0.85, metal = 0, o = {}) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o }), UP = V(0, 1, 0);
 const glow = (color, k = 4) => new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(k) });
 const box = (x, y, z, m, p = [0, 0, 0]) => { const q = new T.Mesh(new T.BoxGeometry(x, y, z), m); q.position.set(...p); q.castShadow = q.receiveShadow = true; return q; };
 
 export async function load(S) {
-  const g = await createLoader("assets/games/").glb("forest.glb?v=202612252100"), k = S.kit, e = (n, o = {}) => (m) => Object.assign(m, { envMapIntensity: n }, o);
+  const g = await createLoader("assets/games/").glb("forest.glb?v=202612252143"), k = S.kit, e = (n, o = {}) => (m) => Object.assign(m, { envMapIntensity: n }, o);
   const K = kitsOf(g, { light: lamp("#ffb65a", 6), brass: e(2.6), iron: e(2), coat: e(1.2, { side: T.DoubleSide }), wood: e(1.2) });
   // stones made one unit across, so a hazard is as wide as it looks
   const unit = (g0) => { const q = g0.clone(); q.computeBoundingBox(); const b = q.boundingBox, c = b.getCenter(V()); q.translate(-c.x, -b.min.y, -c.z); const p = q.attributes.position; let s = 0; for (let i = 0; i < p.count; i++) s = Math.max(s, Math.hypot(p.getX(i), p.getZ(i))); q.scale(1.12 / s, 1.12 / s, 1.12 / s); return q; };

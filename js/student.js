@@ -2,20 +2,21 @@
 // Four worlds (Deep Sea, Outer Space, Wizarding Academy, Forester's Field Guide) present exactly the same learning:
 // the same questions, help, ladder, rewards, battles and class goal. Only the look and movement differ.
 // Students never see a grade, level, score, percent, rank or count.
-import { activity, call, currentSession, setSignedOutHandler, signOut, storeSession } from "./api.js?v=202612252100";
-import { clear, el } from "./dom.js?v=202612252100";
-import { friendlyError, runBattle, runPlacement, runRound } from "./worlds/flows.js?v=202612252100";
-import { getPrefs, setPref, sound } from "./worlds/core.js?v=202612252100";
-import { play, shopScreen, storyScreen } from "./games/panel.js?v=202612252100";
+import { activity, call, currentSession, setSignedOutHandler, signOut, storeSession } from "./api.js?v=202612252143";
+import { clear, el } from "./dom.js?v=202612252143";
+import { friendlyError, runBattle, runPlacement, runRound } from "./worlds/flows.js?v=202612252143";
+import { runChallenge } from "./worlds/duel.js?v=202612252143";
+import { getPrefs, setPref, sound } from "./worlds/core.js?v=202612252143";
+import { play, shopScreen, storyScreen } from "./games/panel.js?v=202612252143";
 
 const root = document.getElementById("root");
 const WORLDS = {
-  sea: { name: "Deep Sea", line: "Take a research sub into water nobody has mapped.", enter: "Dive in", load: () => import("./worlds/sea.js?v=202612252100") },
-  space: { name: "Outer Space", line: "Fly between planets and light up their dark sides.", enter: "Launch", load: () => import("./worlds/cosmos.js?v=202612252100") },
-  wizard: { name: "Wizarding Academy", line: "Wake a sleeping library, one chamber at a time.", enter: "Step inside", load: () => import("./worlds/academy.js?v=202612252100") },
-  forest: { name: "Forester’s Field Guide", line: "Draw what you find, and watch it come alive.", enter: "Set out", load: () => import("./worlds/forest.js?v=202612252100") },
+  sea: { name: "Deep Sea", line: "Take a research sub into water nobody has mapped.", enter: "Dive in", load: () => import("./worlds/sea.js?v=202612252143") },
+  space: { name: "Outer Space", line: "Fly between planets and light up their dark sides.", enter: "Launch", load: () => import("./worlds/cosmos.js?v=202612252143") },
+  wizard: { name: "Wizarding Academy", line: "Wake a sleeping library, one chamber at a time.", enter: "Step inside", load: () => import("./worlds/academy.js?v=202612252143") },
+  forest: { name: "Forester’s Field Guide", line: "Draw what you find, and watch it come alive.", enter: "Set out", load: () => import("./worlds/forest.js?v=202612252143") },
   // Put away: students who had this world choose a new one the next time they sign in. All progress stays.
-  map: { name: "Adventure Map", line: "Chart a forgotten realm, one quest at a time.", hidden: true, load: () => import("./worlds/map.js?v=202612252100") },
+  map: { name: "Adventure Map", line: "Chart a forgotten realm, one quest at a time.", hidden: true, load: () => import("./worlds/map.js?v=202612252143") },
 };
 /** The forest took over from the first field journal, so its students carry straight on. */
 const MOVED = { journal: "forest" };
@@ -39,7 +40,8 @@ const app = {
       case "placement-run": return runPlacement(app);
       case "placement-results": return W.placementResults(app, app.data.arena.results, false);
       case "battle-menu": return W.battleMenu(app);
-      case "battle": return runBattle(app, arg);
+      case "battle-lobby": return W.battleLobby ? W.battleLobby(app) : W.battleMenu(app);
+      case "battle": return typeof arg === "object" ? runChallenge(app, arg, (t, on, cls = "") => el("button", { class: `w-btn ${cls}`, type: "button", onclick: on }, t)) : runBattle(app, arg);
       case "rewards": return W.rewards(app);
       case "goal": return W.goal(app);
       case "me": return W.me(app);
@@ -151,12 +153,12 @@ function showWorldPicker(changing) {
     if (w.hidden) continue;
     const here = changing && app.data?.world === key;
     const door = el("button", { class: `pk-door pk-${key}`, type: "button" },
-      el("img", { class: "pk-art", src: `art/picker/${key}.webp?v=202612252100`, alt: "" }),
+      el("img", { class: "pk-art", src: `art/picker/${key}.webp?v=202612252143`, alt: "" }),
       el("span", { class: "pk-text" }, el("strong", {}, w.name), el("span", { class: "pk-line" }, w.line), el("em", {}, here ? "Your world now" : w.enter)));
     let film = null;
     const play = () => {
       if (still) return;
-      if (!film) { film = el("video", { class: "pk-art pk-film", src: `art/picker/${key}.webm?v=202612252100`, "aria-hidden": "true" }); Object.assign(film, { muted: true, playsInline: true }); film.addEventListener("playing", () => film.classList.add("on")); film.addEventListener("timeupdate", () => { if (film.currentTime > 7) film.classList.remove("on"); }); film.addEventListener("ended", () => { if (door.matches(":hover, :focus-visible")) { film.currentTime = 0; film.play().catch(() => {}); } }); door.querySelector("img").after(film); }
+      if (!film) { film = el("video", { class: "pk-art pk-film", src: `art/picker/${key}.webm?v=202612252143`, "aria-hidden": "true" }); Object.assign(film, { muted: true, playsInline: true }); film.addEventListener("playing", () => film.classList.add("on")); film.addEventListener("timeupdate", () => { if (film.currentTime > 7) film.classList.remove("on"); }); film.addEventListener("ended", () => { if (door.matches(":hover, :focus-visible")) { film.currentTime = 0; film.play().catch(() => {}); } }); door.querySelector("img").after(film); }
       film.play().catch(() => {});
     };
     const rest = () => { film?.classList.remove("on"); film?.pause(); };

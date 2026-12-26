@@ -1,6 +1,6 @@
 // The Wizarding Academy: subjects are schools of knowledge, strands are chambers off the great library, skills are volumes on a stack.
-import { makeWorld } from "../engine/shell.js?v=202612252100";
-import { el } from "../dom.js?v=202612252100";
+import { makeWorld } from "../engine/shell.js?v=202612252143";
+import { el } from "../dom.js?v=202612252143";
 
 const BAY = { B: 2, C: 3, D: 4, E: 5, F: 6, LB2: 7, LB3: 8 }, A = Math.PI / 5;
 const on = (i, r, y) => [Math.sin(i * A) * r, y, -Math.cos(i * A) * r];
@@ -15,7 +15,7 @@ const INK = {
 };
 export default makeWorld({
   key: "wizard", body: "w-academy", css: "academy", name: "Wizarding Academy", exposure: 1.15, brighter: { zone: 1.2, done: 1.25, duel: 1.15, refit: 1.15 },
-  build: async (root, o) => (await import("./academy/scene.js?v=202612252100")).buildAcademy(root, o),
+  build: async (root, o) => (await import("./academy/scene.js?v=202612252143")).buildAcademy(root, o),
   sounds: { press: "quill", move: "doors", right: "spell", done: "bells", ambience: "academy" },
   dims: { ask: [0.45, 0.22], card: [0.35, 0.16] }, shift: { zone: [0.2, 0], ask: [0.24, 0], refit: [-0.17, 0] },
   places: {
