@@ -1,8 +1,8 @@
 // The shared 3D stage behind every world: renderer, air (fog with a direction and a height), film-style finishing
 // (bloom, light shafts, colour grade, soft focus), camera glides, labels pinned to things in the scene, and
 // automatic detail. Each world brings its own scene, light, colours and screens; nothing here decides a look.
-import * as T from "../../vendor/three/three.module.js?v=202612252143";
-import { reduceMotion } from "../worlds/core.js?v=202612252143";
+import * as T from "../../vendor/three/three.module.js?v=202612252156";
+import { reduceMotion } from "../worlds/core.js?v=202612252156";
 
 export { T };
 const v3 = (a) => (a.isVector3 ? a.clone() : new T.Vector3(...a));
@@ -241,7 +241,7 @@ export function createLoader(base, version = "") {
   return {
     progress(fn) { onP = fn; },
     glb: (name) => track((async () => {
-      if (!gl) gl = Promise.all([import("../../vendor/three/GLTFLoader.js?v=202612252143"), import("../../vendor/three/meshopt_decoder.module.js?v=202612252143")]).then(([a, b]) => { const l = new a.GLTFLoader(); l.setMeshoptDecoder(b.MeshoptDecoder); return l; });
+      if (!gl) gl = Promise.all([import("../../vendor/three/GLTFLoader.js?v=202612252156"), import("../../vendor/three/meshopt_decoder.module.js?v=202612252156")]).then(([a, b]) => { const l = new a.GLTFLoader(); l.setMeshoptDecoder(b.MeshoptDecoder); return l; });
       return (await gl).loadAsync(`${base}${name}${q}`);
     })()),
     tex: (name, { srgb = false, repeat = 0, aniso = 8 } = {}) => track(tl.loadAsync(`${base}${name}${q}`).then((t) => { if (srgb) t.colorSpace = T.SRGBColorSpace; if (repeat) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(repeat, repeat); } t.anisotropy = aniso; return t; })),

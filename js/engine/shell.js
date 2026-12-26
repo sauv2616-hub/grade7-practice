@@ -1,11 +1,11 @@
 // The behaviour every 3D world shares: loading, the opening shot, moving between places, the question screen, contests,
 // rewards, class goal and settings. It owns no look at all: each world passes its own words, camera views, scene and hooks, and
 // styles everything in its own stylesheet, so no two worlds share a layout.
-import { duelNote, hasNews, lobbyBody } from "../worlds/duel.js?v=202612252143";
-import { clear, el } from "../dom.js?v=202612252143";
-import { homeStory } from "../games/panel.js?v=202612252143";
-import { outfit } from "../games/story.js?v=202612252143";
-import { callSign, CATEGORY_OF, groupByStrand, groupStage, likelyNext, loadCss, MESSAGES, reduceMotion, REWARDS, sound, stageOf, strandKey, worn } from "../worlds/core.js?v=202612252143";
+import { duelNote, hasNews, lobbyBody } from "../worlds/duel.js?v=202612252156";
+import { clear, el } from "../dom.js?v=202612252156";
+import { homeStory } from "../games/panel.js?v=202612252156";
+import { outfit } from "../games/story.js?v=202612252156";
+import { callSign, CATEGORY_OF, groupByStrand, groupStage, likelyNext, loadCss, MESSAGES, reduceMotion, REWARDS, sound, stageOf, strandKey, worn } from "../worlds/core.js?v=202612252156";
 
 const add = (p, ...k) => { p.append(...k.flat(3).filter((x) => x !== null && x !== undefined && x !== false)); return p; };
 
@@ -122,11 +122,11 @@ export function makeWorld(spec) {
   // ---------------------------------------------------------------- contests
   function battleMenu(app) {
     const on = app.data.battles?.classmates; show(app, "duel", views().duel, { dim: 0.15 });
-    add(X.hud, card("big low", homeBtn(app), el("h1", {}, W.duelTitle), el("p", {}, W.duelText), el("ul", {}, el("li", {}, W.duelStreak), el("li", {}, W.duelShield), el("li", {}, "Battling a classmate? You each answer five in your own time, and most right wins.")), el("div", { class: "row" }, btn("Against the computer", () => app.go("battle", "computer"), "primary"), btn(on ? "Battle a classmate" : "Past battles", () => app.go("battle-lobby"), hasNews(app.data) ? "has-news" : ""))));
+    add(X.hud, card("big low", homeBtn(app), el("h1", {}, W.duelTitle), el("p", {}, W.duelText), el("ul", {}, el("li", {}, W.duelStreak), el("li", {}, W.duelShield), on ? el("li", {}, "Live battle: you and a classmate play at the same moment. You both need to press the button.") : null, on ? el("li", {}, "Pick a classmate: type their student number. You each answer five in your own time.") : null), el("div", { class: "row" }, btn("Against the computer", () => app.go("battle", "computer"), "primary"), on ? btn("Live battle", () => app.go("battle", "classmate")) : null, btn(on ? "Pick a classmate" : "Past battles", () => app.go("battle-lobby"), hasNews(app.data) ? "has-news" : ""))));
   }
   function battleLobby(app) {
     show(app, "duel", views().duel, { dim: 0.3 });
-    add(X.hud, card("big low lobby", btn("Back", () => app.go("battle-menu"), "ghost small back"), el("h1", {}, app.data.battles?.classmates ? "Battle a classmate" : "Past battles"), lobbyBody(app, btn)));
+    add(X.hud, card("big low lobby", btn("Back", () => app.go("battle-menu"), "ghost small back"), el("h1", {}, app.data.battles?.classmates ? "Pick a classmate" : "Past battles"), lobbyBody(app, btn)));
   }
   function battleScreen(app, turns) {
     const id = app.screenId; let onLeave = () => {}, onShield = () => {}, onMsg = () => {}; show(app, "duel", views().duel, { dim: 0.2 }); X.hud.classList.add("fight"); if (turns) X.hud.classList.add("turns");
@@ -138,7 +138,7 @@ export function makeWorld(spec) {
     return {
       labels: { check: "Check", hint: "Hint", next: "Continue", finish: "Continue", submit: "Check", notYet: "" }, alive: () => app.screenId === id && !!X.hud, setQuestion(p) { q.status.textContent = ""; clear(q.host).append(p); toTop(q.box); }, questionHeader: (x) => el("div", { class: "q-skill" }, x.skill_title), help, effect() {}, setProgress() {}, status(t) { q.status.textContent = t || ""; },
       put(n) { q.status.textContent = ""; clear(q.host).append(n); toTop(q.box); }, onLeave(f) { onLeave = f; }, onShield(f) { onShield = f; }, onMessage(f) { onMsg = f; }, notice(t, fatal) { q.status.textContent = t; if (fatal) q.host.append(btn("Back", () => app.go("battle-menu"))); },
-      searching(on) { clear(q.host); if (on) q.host.append(el("p", {}, "Looking for a classmate. They need to choose “Find a classmate” too.")); them.classList.toggle("away", on); }, waiting(on) { wait.classList.toggle("hidden", !on); },
+      searching(on) { clear(q.host); if (on) q.host.append(el("p", {}, "Looking for a classmate. They need to press “Live battle” too.")); them.classList.toggle("away", on); }, waiting(on) { wait.classList.toggle("hidden", !on); },
       render(st) { const v = st.view; if (!v) return; me.querySelector("strong").textContent = v.me.name || callSign(key, v.me.sign); them.querySelector("strong").textContent = (v.them.name || callSign(key, v.them.sign)) + (st.kind === "computer" ? " (computer)" : ""); five(me, v.me.progress); five(them, v.them.progress);
         round.textContent = v.title || `Round ${v.round}${v.round_ms_left !== null && !v.winner ? `, ${Math.ceil(v.round_ms_left / 1000)} seconds left` : ""}`; shield.disabled = v.me.shield_used || v.me.answered; shield.textContent = v.me.shield_up ? W.shieldUp : v.me.shield_used ? W.shieldUsed : W.shield; burst.textContent = v.me.streak >= 2 ? W.burst : "";
         for (const [c, mine] of [[me, true], [them, false]]) { const m = [...v.msgs].reverse().find((x) => !!x.mine === mine); c.querySelector(".wx-say").textContent = m ? MESSAGES[m.code] || "" : ""; } },
