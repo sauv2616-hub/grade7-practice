@@ -1,11 +1,11 @@
 // Deep Sea: the student pilots a research sub over an unmapped trench. Subjects are expeditions, strands are places on
 // the trench walls, skills are the living things there. A place goes from bare rock to full reef as its skills grow.
 // Questions are read off a solid chart sheet in the sub's instrument frame while the sea goes dim and quiet behind it.
-import { duelNote, hasNews, lobbyBody } from "./duel.js?v=202612252156";
-import { clear, el } from "../dom.js?v=202612252156";
-import { homeStory } from "../games/panel.js?v=202612252156";
-import { outfit } from "../games/story.js?v=202612252156";
-import { callSign, CATEGORY_OF, groupByStrand, groupStage, likelyNext, loadCss, MESSAGES, pause, reduceMotion, REWARDS, sound, stageOf, strandKey, worn } from "./core.js?v=202612252156";
+import { duelNote, hasNews, lobbyBody } from "./duel.js?v=202612252317";
+import { clear, el } from "../dom.js?v=202612252317";
+import { homeStory } from "../games/panel.js?v=202612252317";
+import { outfit, STORY } from "../games/story.js?v=202612252317";
+import { callSign, groupByStrand, groupStage, likelyNext, loadCss, MESSAGES, pause, reduceMotion, sound, stageOf, strandKey } from "./core.js?v=202612252317";
 
 const PLACES = {
   B: { name: "Number Shelf", about: "Integers, fractions and percents" }, C: { name: "Pattern Gardens", about: "Patterns, algebra and coding" }, D: { name: "Data Hollow", about: "Graphs, averages and chance" },
@@ -13,7 +13,6 @@ const PLACES = {
   LB2: { name: "Word Reef", about: "Words, reading and spelling" }, LB3: { name: "The Sentence Deep", about: "Sentences, grammar and punctuation" },
 };
 const GROWTH = ["Bare rock", "First life", "Growing", "Full reef"];
-const GLYPHS = { nautilus: "M16 4a12 12 0 1 0 12 12h-6a6 6 0 1 1-6-6zm0 9a3 3 0 1 0 3 3", anchor: "M16 4a3 3 0 1 0 .1 0M16 10v18M9 14h14M5 20c1 6 6 8 11 8s10-2 11-8", manta: "M2 15c7-1 9-6 14-6s7 5 14 6c-7 1-9 7-13 7l-1 7-1-7c-4 0-6-6-13-7", star: "M16 2l3.4 10.6L30 16l-10.6 3.4L16 30l-3.4-10.6L2 16l10.6-3.4z" };
 
 const BASE_EXPOSURE = 1.15; // the scene's own setting; the chart view is brightened so the far places read
 let S = null, root = null, hud = null, tags = null, last = "", opened = false;
@@ -29,7 +28,7 @@ async function enter(app, host) {
   const bar = el("i"), load = el("div", { class: "sea-load", role: "status" }, el("strong", {}, "Deep Sea"), el("span", {}, "Flooding the ballast tanks"), el("div", { class: "bar" }, bar));
   host.append(root); await loadCss("sea"); root.append(load);
   try {
-    const { buildSea } = await import("./sea/scene.js?v=202612252156");
+    const { buildSea } = await import("./sea/scene.js?v=202612252317");
     S = await buildSea(root, { stages: stagesOf(app), onProgress: (f) => (bar.style.width = `${Math.round(f * 100)}%`) });
   } catch (e) { console.error(e); S = null; }
   root.classList.toggle("no3d", !S); root.append(tags, hud); look(app); S?.setGoal(app.data.class_goal?.stage || 0); sound.ambience("sea"); load.remove();
@@ -51,7 +50,8 @@ function show(app, name, view, { dim = 0, blur = 0, ms = 2100, shift = [0, 0] } 
   if (S) { S.tune({ dim, focusBlur: blur }, 900); S.shift = shift; if (view) S.glide(view, last === name && name !== "zone" ? 900 : ms); S.speed = dim ? 0.45 : 1; } last = name;
 }
 function tag(target, node, o) { tags.append(node); if (S) S.pin(node, target, o); return node; }
-function look(app) { S?.setSub({ paint: worn("sea", app.data.cosmetics, "a").color, lampColor: worn("sea", app.data.cosmetics, "b").color, look: app.data.rewards?.look || 0 }); }
+/** The sub shows what the student has bought in the points shop. */
+function look(app) { S?.wear(outfit("sea", app.data.story?.wearing)); }
 const homeBtn = (app, t = "Back to the sub") => btn(t, () => app.go("home"), "ghost small back");
 const dive = (app, opts, meta = {}) => app.go("practice", { opts, meta });
 
@@ -63,7 +63,7 @@ function home(app) {
   for (const [s, name] of subjects) tag(S ? new S.pos.constructor(...place[s]) : null, el("button", { class: `beacon ${s}`, type: "button", onclick: () => { sound.play("ping"); app.go("explore", s); } }, el("i", { class: "sea-dot", "aria-hidden": "true" }), el("strong", {}, name), el("span", {}, "Choose where to dive")), { clamp: [90, 16, 190, 16] });
   if (S) tag(S.stationAt.clone().add(new S.pos.constructor(0, 9, 0)), el("button", { class: "beacon quiet", type: "button", onclick: () => app.go("goal") }, el("i", { class: "sea-dot", "aria-hidden": "true" }), el("strong", {}, "Class station")), { clamp: [80, 16, 260, 16] });
   add(hud, el("nav", { class: "rail", "aria-label": "Sub controls" },
-    btn("Contests", () => app.go("battle-menu"), `key ${hasNews(d) ? "has-news" : ""}`), btn("Refit the sub", () => app.go("rewards"), "key"), S ? null : btn("Class station", () => app.go("goal"), "key"), btn("Crew cabin", () => app.go("me"), "key")),
+    btn("Contests", () => app.go("battle-menu"), `key ${hasNews(d) ? "has-news" : ""}`), btn(STORY.sea.shop, () => app.go("shop"), "key"), S ? null : btn("Class station", () => app.go("goal"), "key"), btn("Crew cabin", () => app.go("me"), "key")),
     el("section", { class: "console" }, el("div", { class: "next" }, el("h1", {}, next ? PLACES[strandKey(next)]?.name || "The trench" : "The trench"), el("p", {}, next ? `Next on the chart: ${next.title}` : "Pick a place to dive."),
       el("div", { class: "line", role: "img", "aria-label": d.goal >= 1 ? "This week's dive line is complete" : "This week's dive line so far" }, ...Array.from({ length: 10 }, (_, i) => el("i", { class: i < wk ? "on" : "" })))),
       next ? btn("Dive", () => dive(app, { mode: "keep" }), "primary dive") : null));
@@ -174,23 +174,7 @@ function battleScreen(app, turns) {
   };
 }
 
-// ------------------------------------------------------------------ refit (rewards), station (class goal), cabin (me)
-const emblem = (g) => (g ? el("span", { class: "emblem", html: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${GLYPHS[g]}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>` }) : null);
-function rewards(app) {
-  const rw = app.data.rewards || { unlocked: 0, toward: 0, look: 0 }, R = REWARDS.sea; let cos = structuredClone(app.data.cosmetics || {}); cos.sea ||= {};
-  show(app, "refit", S && { pos: [0.4, 1.2, 7.5], at: [4.8, 0, 0.9], fov: 40 }, { shift: S && !S.narrow ? [-0.15, 0] : [0, 0] }); const mark = el("div", { class: "mark" }), draw = () => { S?.setSub({ paint: worn("sea", cos, "a").color, lampColor: worn("sea", cos, "b").color, look: rw.look }); clear(mark); const e = emblem(worn("sea", cos, "c").glyph); if (e) mark.append(e); }; if (S) tag(S.sub.position, mark, { dy: 0.05 });
-  const panel = el("section", { class: "sea-chart refit" }, el("div", { class: "head" }, homeBtn(app), el("h1", {}, R.looks[rw.look] || R.looks[0]), el("p", {}, "Finishing questions brings new parts aboard, right or wrong.")), rw.unlocked < 12 ? el("div", { class: "gauge", role: "img", "aria-label": "Progress toward the next part" }, el("i", { style: `width:${Math.max(3, Math.round(rw.toward * 100))}%` })) : null);
-  for (const c of ["a", "b", "c"]) {
-    const row = el("div", { class: "parts", role: "radiogroup", "aria-label": R.cats[c] });
-    for (const k of [0, ...Array.from({ length: 12 }, (_, i) => i + 1).filter((n) => CATEGORY_OF(n) === c)]) {
-      const it = k ? R.items[k] : R.base[c], locked = k > rw.unlocked, b = el("button", { class: "part", type: "button", role: "radio", disabled: locked, "aria-checked": String((cos.sea[c] ?? 0) === k), "aria-label": locked ? "Not aboard yet" : it.name }, el("i", { style: it.color && !locked ? `background:${it.color}` : "" }, !locked && it.glyph ? emblem(it.glyph) : null), el("span", {}, locked ? "Not yet" : it.name));
-      b.addEventListener("click", async () => { cos.sea[c] = k; row.querySelectorAll(".part").forEach((x) => x.setAttribute("aria-checked", String(x === b))); sound.play("clunk"); draw(); try { cos = structuredClone(await app.saveCosmetics(cos)); cos.sea ||= {}; } catch { /* stays for this visit */ } }); row.append(b);
-    }
-    add(panel, el("h2", {}, R.cats[c]), row);
-  }
-  hud.append(panel); draw();
-}
-function unlocked(app, n) { const it = REWARDS.sea.items[n]; if (!it || !root) return; sound.play("unlock"); const t = el("aside", { class: "signal toast", role: "status" }, el("strong", {}, "New part aboard"), el("p", {}, it.name), el("div", { class: "row" }, btn("See it", () => { t.remove(); app.go("rewards"); }, "small"), btn("Later", () => t.remove(), "ghost small"))); root.append(t); setTimeout(() => t.remove(), 12000); }
+// ------------------------------------------------------------------ station (class goal), cabin (me)
 function goal(app) {
   const g = app.data.class_goal || { stage: 0, fraction: 0, stages: 8 }, p = S?.stationAt, w = g.complete ? 1 : g.fraction * g.stages - Math.floor(g.fraction * g.stages); show(app, "goal", p && { pos: [p.x - 15, p.y + 7, p.z + 24], at: [p.x + 2, p.y + 3.5, p.z], fov: 44, via: [2, 6, -40] }, { ms: 3200 }); S?.setGoal(g.stage);
   add(hud, el("section", { class: "console" }, el("div", { class: "next" }, el("h1", {}, g.complete ? "The station is finished" : "Your class is building a station"), el("p", {}, g.complete ? "Your class built all of it together." : "Every question anyone in your class finishes helps build the next part."), g.complete ? null : el("div", { class: "gauge", role: "img", "aria-label": "Progress on the next part of the station" }, el("i", { style: `width:${Math.max(3, Math.round(w * 100))}%` }))), btn("Back to the sub", () => app.go("home"), "ghost")));
@@ -203,4 +187,4 @@ function me(app) {
 function updated(app, quiet) { if (!root) return; look(app); if (S) { for (const [k, n] of Object.entries(stagesOf(app))) S.setZone(k, n, 1); S.setGoal(app.data.class_goal?.stage || 0); } if (!quiet && app.screen === "home") home(app); }
 void pause;
 function host(app, name) { if (name) show(app, name, name === "play" ? null : S?.HOME, { dim: name === "story" ? 0.55 : 0, blur: name === "story" ? 0.35 : 0 }); return { world: "sea", S, root, hud }; }
-export default { host, enter, leave, home, explore, frame, roundDone, placementIntro, placementResults, battleMenu, battleLobby, battleScreen, rewards, goal, me, updated, unlocked };
+export default { host, enter, leave, home, explore, frame, roundDone, placementIntro, placementResults, battleMenu, battleLobby, battleScreen, goal, me, updated };
