@@ -1,6 +1,6 @@
 // Sentence builder for explaining and justifying: choose a claim, pick the evidence, then complete the reason.
 // The full explanation is shown as a sentence as it is built. Response: { claim, evidence: [...], reason }.
-import { el } from "../dom.js?v=202612252143";
+import { el } from "../dom.js?v=202612252156";
 
 export function mount(root, cfg) {
   const st = { claim: null, evidence: new Set(), reason: null };
