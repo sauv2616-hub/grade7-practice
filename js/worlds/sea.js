@@ -1,8 +1,10 @@
 // Deep Sea: the student pilots a research sub over an unmapped trench. Subjects are expeditions, strands are places on
 // the trench walls, skills are the living things there. A place goes from bare rock to full reef as its skills grow.
 // Questions are read off a solid chart sheet in the sub's instrument frame while the sea goes dim and quiet behind it.
-import { clear, el } from "../dom.js?v=202612251759";
-import { callSign, CATEGORY_OF, groupByStrand, groupStage, likelyNext, loadCss, MESSAGES, pause, reduceMotion, REWARDS, sound, stageOf, strandKey, worn } from "./core.js?v=202612251759";
+import { clear, el } from "../dom.js?v=202612252100";
+import { homeStory } from "../games/panel.js?v=202612252100";
+import { outfit } from "../games/story.js?v=202612252100";
+import { callSign, CATEGORY_OF, groupByStrand, groupStage, likelyNext, loadCss, MESSAGES, pause, reduceMotion, REWARDS, sound, stageOf, strandKey, worn } from "./core.js?v=202612252100";
 
 const PLACES = {
   B: { name: "Number Shelf", about: "Integers, fractions and percents" }, C: { name: "Pattern Gardens", about: "Patterns, algebra and coding" }, D: { name: "Data Hollow", about: "Graphs, averages and chance" },
@@ -26,7 +28,7 @@ async function enter(app, host) {
   const bar = el("i"), load = el("div", { class: "sea-load", role: "status" }, el("strong", {}, "Deep Sea"), el("span", {}, "Flooding the ballast tanks"), el("div", { class: "bar" }, bar));
   host.append(root); await loadCss("sea"); root.append(load);
   try {
-    const { buildSea } = await import("./sea/scene.js?v=202612251759");
+    const { buildSea } = await import("./sea/scene.js?v=202612252100");
     S = await buildSea(root, { stages: stagesOf(app), onProgress: (f) => (bar.style.width = `${Math.round(f * 100)}%`) });
   } catch (e) { console.error(e); S = null; }
   root.classList.toggle("no3d", !S); root.append(tags, hud); look(app); S?.setGoal(app.data.class_goal?.stage || 0); sound.ambience("sea"); load.remove();
@@ -64,6 +66,7 @@ function home(app) {
     el("section", { class: "console" }, el("div", { class: "next" }, el("h1", {}, next ? PLACES[strandKey(next)]?.name || "The trench" : "The trench"), el("p", {}, next ? `Next on the chart: ${next.title}` : "Pick a place to dive."),
       el("div", { class: "line", role: "img", "aria-label": d.goal >= 1 ? "This week's dive line is complete" : "This week's dive line so far" }, ...Array.from({ length: 10 }, (_, i) => el("i", { class: i < wk ? "on" : "" })))),
       next ? btn("Dive", () => dive(app, { mode: "keep" }), "primary dive") : null));
+  const door = homeStory(app, { world: "sea" }); if (door) hud.append(door); S?.setStory?.(d.story?.done || [], 0, outfit("sea", d.story?.wearing).colour);
   const a = d.arena;
   if (a?.open) add(hud, el("aside", { class: "signal" }, el("strong", {}, a.open.started ? "Your sounding is half done" : "Take a sounding first"), el("p", {}, a.open.from_teacher ? "Your teacher has asked for a new sounding." : "It finds the right depth for you to start."), btn(a.open.started ? "Continue" : "Start", () => app.go("placement"), "small")));
   else if (a?.results && a.new_results) add(hud, el("aside", { class: "signal" }, el("strong", {}, "Your sounding is in"), btn("Read it", () => app.go("placement-results"), "small")));
@@ -193,4 +196,5 @@ function me(app) {
 }
 function updated(app, quiet) { if (!root) return; look(app); if (S) { for (const [k, n] of Object.entries(stagesOf(app))) S.setZone(k, n, 1); S.setGoal(app.data.class_goal?.stage || 0); } if (!quiet && app.screen === "home") home(app); }
 void pause;
-export default { enter, leave, home, explore, frame, roundDone, placementIntro, placementResults, battleMenu, battleScreen, rewards, goal, me, updated, unlocked };
+function host(app, name) { if (name) show(app, name, name === "play" ? null : S?.HOME, { dim: name === "story" ? 0.55 : 0, blur: name === "story" ? 0.35 : 0 }); return { world: "sea", S, root, hud }; }
+export default { host, enter, leave, home, explore, frame, roundDone, placementIntro, placementResults, battleMenu, battleScreen, rewards, goal, me, updated, unlocked };
