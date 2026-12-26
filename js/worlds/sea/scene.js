@@ -1,7 +1,8 @@
 // Deep Sea: the place itself. A research sub hangs over a trench, framed by black rock, with one warm lamp.
 // Places (zones) sit on ledges down both walls; each wakes from dark rock to full reef as its skills grow.
-import { aftermath } from "../../games/after.js?v=202612252156";
-import { airDome, beam, createLoader, createStage, fbm3, motes, patch, rng, setAir, T, triNormals, triplanar } from "../../engine/stage.js?v=202612252156";
+import { aftermath } from "../../games/after.js?v=202612252317";
+import { dock } from "../../games/dock.js?v=202612252317";
+import { airDome, beam, createLoader, createStage, fbm3, motes, patch, rng, setAir, T, triNormals, triplanar } from "../../engine/stage.js?v=202612252317";
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const bend = (z) => Math.sin(z * 0.035) * 7;
@@ -132,7 +133,7 @@ export async function buildSea(host, { version = "", onProgress, stages = {}, on
   const air = setAir({ up: "#2f9fd0", mid: "#052c44", down: "#01070d", glow: "#2c86b4", sun: [-0.12, 0.62, -0.78], focus: 5, density: 0.0165, start: 3, y0: -4, deep: 0.035 });
   const sky = { t: { value: 0 } };
   scene.add(airDome(air, "float sh=.5+.5*sin(atan(d.x+.12,-d.z)*26.+sin(t*.12)*2.)*sin(atan(d.x+.12,-d.z)*11.-t*.09); c*=1.+sh*.35*smoothstep(.05,.7,d.y); c+=vec3(.25,.6,.75)*pow(max(dot(d,normalize(vec3(-.12,.62,-.78))),0.),40.)*1.6;", sky));
-  const [rd, rn, sd, sn, ...rocks] = await Promise.all([load.tex("dark_rock_d.jpg?v=202612252156", { srgb: true, repeat: 1 }), load.tex("dark_rock_n.jpg?v=202612252156", { repeat: 1 }), load.tex("coral_mud_01_d.jpg?v=202612252156", { srgb: true, repeat: 1 }), load.tex("coral_mud_01_n.jpg?v=202612252156", { repeat: 1 }), ...["namaqualand_boulder_02.glb?v=202612252156", "namaqualand_boulder_04.glb?v=202612252156", "rock_face_01.glb?v=202612252156", "rock_face_02.glb?v=202612252156"].map((n) => load.glb(n))]);
+  const [rd, rn, sd, sn, ...rocks] = await Promise.all([load.tex("dark_rock_d.jpg?v=202612252317", { srgb: true, repeat: 1 }), load.tex("dark_rock_n.jpg?v=202612252317", { repeat: 1 }), load.tex("coral_mud_01_d.jpg?v=202612252317", { srgb: true, repeat: 1 }), load.tex("coral_mud_01_n.jpg?v=202612252317", { repeat: 1 }), ...["namaqualand_boulder_02.glb?v=202612252317", "namaqualand_boulder_04.glb?v=202612252317", "rock_face_01.glb?v=202612252317", "rock_face_02.glb?v=202612252317"].map((n) => load.glb(n))]);
   void sn;
   // light: one cold source above, faint fill, and the lamp
   scene.add(new T.HemisphereLight("#3f9fc4", "#021018", 0.75)); const top = new T.DirectionalLight("#79cdf0", 1.5); top.position.set(-12, 60, -40); scene.add(top);
@@ -154,7 +155,7 @@ export async function buildSea(host, { version = "", onProgress, stages = {}, on
   // shafts of light
   const shafts = []; for (let i = 0; i < 9; i++) { const b = beam(74, 0.8 + R() * 1.6, 4 + R() * 4, "#3fb4e0", 0.15 + R() * 0.18, 1.6, 0.45); b.position.set(-26 + i * 6.4 + R() * 3, 40, -34 - R() * 46); b.rotation.set(0.32, 0, (R() - 0.5) * 0.16 + 0.08); b.userData.k = b.userData.u.k.value; scene.add(b); shafts.push(b); }
   // the sub
-  const sub = new T.Group(), subModel = await load.glb("sub.glb?v=202612252156"), hull = makeSub(subModel); sub.add(hull); sub.position.set(5, 0.2, 1.2); sub.rotation.y = 0.5; scene.add(sub);
+  const sub = new T.Group(), subModel = await load.glb("sub.glb?v=202612252317"), hull = makeSub(subModel); sub.add(hull); sub.position.set(5, 0.2, 1.2); sub.rotation.y = 0.5; scene.add(sub);
   const lamp = new T.SpotLight("#ffd9a0", 1500, 0, 0.36, 0.6, 1.8); lamp.position.set(0, 0.82, -0.8); lamp.target.position.set(0, -3.6, -14); lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.bias = -0.0006; lamp.shadow.camera.near = 1; sub.add(lamp, lamp.target);
   const cone = beam(26, 0.12, 8.4, "#ffcf94", 0.34, 1.5); cone.position.copy(lamp.position); cone.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), new T.Vector3(0, -4.4, -13.2).normalize()); sub.add(cone);
   const rim = new T.PointLight("#a8e6ff", 210, 0, 2), kick = new T.PointLight("#ffb77a", 16, 0, 2); rim.position.set(-3.4, 4.6, -1.5); kick.position.set(-1.2, 0.6, -2.4); sub.add(rim, kick);
@@ -162,7 +163,7 @@ export async function buildSea(host, { version = "", onProgress, stages = {}, on
   const schools = [[260, [9, 2.4, 3], 0.42, 11, (t) => [-6 + Math.sin(t * 0.07) * 15, 1.5 + Math.sin(t * 0.11) * 2, -20 + Math.cos(t * 0.07) * 8]], [420, [15, 4, 5], 0.6, 12, (t) => [6 + Math.cos(t * 0.045) * 22, 6 + Math.sin(t * 0.06) * 2.5, -50 + Math.sin(t * 0.045) * 14]], [70, [4, 1, 1.6], 0.24, 13, (t) => [2 + Math.sin(t * 0.13 + 2) * 6, -1.4 + Math.sin(t * 0.2) * 0.8, -4 + Math.cos(t * 0.13 + 2) * 4]]].map(([n, sp, s, seed, path]) => { const m = school(n, sp, s, seed); scene.add(m); return { m, path }; });
   const jellies = [[-6.4, 2.6, -5, 0.62, "#8fe9ff"], [-9.5, 5, -13, 0.95, "#7fd0ff"], [-3.4, 5.2, -17, 0.55, "#b9f0ff"], [8.6, 4.2, -14, 0.8, "#9ff0e0"], [11, -2, -22, 1.2, "#7fd0ff"], [-13, -3, -30, 1.4, "#8fe9ff"], [2, -8, -34, 1.5, "#9ff0e0"]].map(([x, y, z, s, c], i) => { const j = jelly(s, c); j.position.set(x, y, z); j.rotation.set(0.2 * Math.sin(i * 2), 0, 0.25 * Math.cos(i * 3)); scene.add(j); return { j, x, y, z, i }; });
   const big = whale(); big.scale.setScalar(1.7); scene.add(big);
-  const base = station(await load.glb("station.glb?v=202612252156")); { const x = 17 + bend(-80), z = -80; base.position.set(x, floorAt(x, z) + 5.4, z); base.scale.setScalar(0.95); } scene.add(base); const glow = new T.PointLight("#ffb45e", 300, 0, 2); glow.position.copy(base.position).add(new T.Vector3(-3, 5, 7)); scene.add(glow);
+  const base = station(await load.glb("station.glb?v=202612252317")); { const x = 17 + bend(-80), z = -80; base.position.set(x, floorAt(x, z) + 5.4, z); base.scale.setScalar(0.95); } scene.add(base); const glow = new T.PointLight("#ffb45e", 300, 0, 2); glow.position.copy(base.position).add(new T.Vector3(-3, 5, 7)); scene.add(glow);
   const specks = motes(1500, [44, 26, 44], { size: 9, color: "#9fdcf0", alpha: 0.42, rise: -0.06, wander: 0.5, max: 26 }), bubbles = motes(70, [10, 22, 10], { size: 15, color: "#cfefff", alpha: 0.5, rise: 1.1, wander: 0.25, seed: 9, max: 22 }); scene.add(specks, bubbles);
   // reefs
   const kinds = coralGeos(), reefs = {}, lace = fanTexture();
@@ -181,7 +182,7 @@ export async function buildSea(host, { version = "", onProgress, stages = {}, on
   // the hero jellyfish: a real model that swims, near the lens. The drawn one stays if the file is missing.
   let mixer = null;
   try {
-    const j = await load.glb("jelly-moon.glb?v=202612252156"), H = new T.Group(); H.add(j.scene);
+    const j = await load.glb("jelly-moon.glb?v=202612252317"), H = new T.Group(); H.add(j.scene);
     j.scene.traverse((o) => { if (!o.isMesh) return; o.frustumCulled = false; o.material = o.material.clone(); Object.assign(o.material, { transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, roughness: 0.3, metalness: 0, emissive: new T.Color("#2f8fb0"), emissiveMap: o.material.map, emissiveIntensity: 0.55 }); });
     mixer = new T.AnimationMixer(j.scene); if (j.animations[0]) mixer.clipAction(j.animations[0]).play();
     const slot = jellies[0]; scene.remove(slot.j); H.scale.setScalar(0.95); H.position.copy(slot.j.position); H.rotation.copy(slot.j.rotation); H.userData.u = { t: { value: 0 } }; slot.j = H; scene.add(H);
@@ -208,6 +209,6 @@ export async function buildSea(host, { version = "", onProgress, stages = {}, on
   const ring = new T.Mesh(new T.SphereGeometry(1, 48, 32), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.BackSide, blending: T.AdditiveBlending, uniforms: { k: { value: 0 }, col: { value: new T.Color("#5fe0d0") } }, vertexShader: "varying vec3 n,v; void main(){ vec4 q=modelViewMatrix*vec4(position,1.); n=normalMatrix*normal; v=-q.xyz; gl_Position=projectionMatrix*q; }", fragmentShader: "uniform float k; uniform vec3 col; varying vec3 n,v; void main(){ float f=1.-abs(dot(normalize(n),normalize(v))); gl_FragColor=vec4(col*k*pow(f,5.),1.); }" })); ring.visible = false; scene.add(ring);
   let pulse = -1; st.onTick((t, dt) => { if (pulse < 0) return; pulse += dt; const e = pulse / 1.9; ring.visible = e < 1; ring.scale.setScalar(1 + e * 30); ring.material.uniforms.k.value = Math.max(0, 1 - e) * 1.6; if (e >= 1) pulse = -1; });
   function ping(from) { ring.position.copy(from || sub.position); pulse = 0; }
-  const now = { paint: "#d9571b", lamp: "#ffd9a0", look: 0 }, set0 = setSub, kit = { air, geos, kinds, lace, tex: { rd, rn, sd }, CAUSTIC, rockMat, wet, tu, school, jelly, whale: () => swim(whaleG), makeSub, subModel, base, env: scene.environment, now }; setSub = (o) => { Object.assign(now, { paint: o.paint, lamp: o.lampColor, look: o.look || 0 }); set0(o); };
-  Object.assign(st, { kit, hull, stationAt: base.position, floorAt }); return Object.assign(st, { setStory: aftermath("sea", st), kit, setSub: (o) => setSub(o), showOther, ping, setGoal: base.userData.grow, stationAt: base.position, sub, hull, lamp, cone, zones: ZONES, setZone, get HOME() { return st.narrow ? { pos: [1.2, 1.6, 15], at: [2.2, -0.6, -12], fov: 42 } : { pos: [0.2, 1.5, 14.2], at: [0.4, -0.5, -12], fov: 42 }; } });
+  const now = { paint: "#d9571b", lamp: "#ffd9a0", look: 0 }, kit = { air, geos, kinds, lace, tex: { rd, rn, sd }, CAUSTIC, rockMat, wet, tu, school, jelly, whale: () => swim(whaleG), makeSub, subModel, base, env: scene.environment, now };
+  Object.assign(st, { kit, hull, stationAt: base.position, floorAt }); return Object.assign(st, { setStory: aftermath("sea", st), kit, wear: dock({ st, world: "sea", hull, base: (w) => setSub({ paint: w.colour || now.paint, lampColor: now.lamp }) }), showOther, ping, setGoal: base.userData.grow, stationAt: base.position, sub, hull, lamp, cone, zones: ZONES, setZone, get HOME() { return st.narrow ? { pos: [1.2, 1.6, 15], at: [2.2, -0.6, -12], fov: 42 } : { pos: [0.2, 1.5, 14.2], at: [0.4, -0.5, -12], fov: 42 }; } });
 }
