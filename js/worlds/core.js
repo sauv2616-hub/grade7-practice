@@ -139,6 +139,17 @@ export const sound = (() => {
   let ambKind = null;
   return {
     play: (name) => { if (on) sounds[name]?.(); },
+    /** Story game sounds. Each world has its own voice: bright and electric, deep and wet, bells and paper, wood and water. */
+    fx: (world, name) => {
+      if (!on) return; const [w, f, n] = { space: ["triangle", 1, 1], sea: ["sine", 0.55, 0.45], wizard: ["sine", 1.5, 1.7], forest: ["triangle", 0.8, 0.7] }[world], t = (hz, d, o = {}) => tone(hz * f, d, { type: w, ...o }), z = (d, hz, vol, o = {}) => noise(d, { freq: hz * n, vol, ...o });
+      ({
+        hit: () => { tone(70, 0.5, { type: "sine", vol: 0.24, slide: -35 }); z(0.45, 500, 0.2, { type: "lowpass" }); }, guard: () => { t(420, 0.5, { vol: 0.1, slide: 240 }); z(0.25, 2600, 0.05); }, spark: () => t([880, 990, 1175][Math.floor(Math.random() * 3)], 0.16, { vol: 0.045 }), mend: () => [523, 659, 784].forEach((h, i) => t(h, 0.35, { vol: 0.07, delay: i * 0.08 })), charged: () => { t(392, 0.5, { vol: 0.08 }); t(587, 0.6, { vol: 0.07, delay: 0.1 }); },
+        near: () => z(0.16, 900, 0.035), fire: () => (world === "space" ? (tone(1100, 0.14, { type: "square", vol: 0.022, slide: -800 }), z(0.06, 3000, 0.02)) : world === "sea" ? (tone(230, 0.2, { type: "sine", vol: 0.08, slide: 160 }), z(0.1, 1200, 0.03)) : world === "wizard" ? (tone(1320, 0.3, { type: "sine", vol: 0.04, slide: 420 }), z(0.12, 3600, 0.02)) : z(0.18, 1900, 0.06)),
+        fell: () => { z(0.35, 700, 0.12, { type: "lowpass" }); t(190, 0.3, { vol: 0.09, slide: -110 }); }, wound: () => z(0.08, 1800, 0.06), clang: () => t(1240, 0.12, { vol: 0.03 }), part: () => { tone(60, 0.9, { type: "sine", vol: 0.25, slide: -25 }); z(0.9, 420, 0.2, { type: "lowpass" }); }, boss: () => [98, 92, 82].forEach((h, i) => tone(h, 0.9, { type: "sawtooth", vol: 0.05, delay: i * 0.4 })), burst: () => { t(300, 0.7, { vol: 0.12, slide: 700 }); z(0.7, 1500, 0.08); },
+        turn: () => (world === "wizard" ? (tone(160, 0.12, { type: "sine", vol: 0.09 }), z(0.09, 500, 0.06, { type: "lowpass" })) : world === "forest" ? (tone(210, 0.06, { type: "triangle", vol: 0.12, slide: -60 }), z(0.05, 900, 0.05)) : (t(260, 0.07, { vol: 0.07 }), z(0.04, 2200, 0.03))), test: () => { t(130, 1.4, { vol: 0.08, slide: 260 }); z(1.2, 700, 0.03); }, solved: () => [392, 523, 659, 784].forEach((h, i) => t(h, 0.5, { vol: 0.07, delay: i * 0.09 })),
+        checkpoint: () => [523, 784].forEach((h, i) => t(h, 0.5, { vol: 0.07, delay: i * 0.14 })), won: () => [392, 523, 659, 784, 1046].forEach((h, i) => t(h, 1.1, { vol: 0.075, delay: i * 0.16 })), lost: () => [330, 294, 247].forEach((h, i) => t(h, 0.6, { vol: 0.07, delay: i * 0.2 })), buy: () => [659, 880, 1175].forEach((h, i) => t(h, 0.35, { vol: 0.06, delay: i * 0.07 })), go: () => { tone(90, 1.1, { type: "sine", vol: 0.12, slide: 320 }); z(1, 600, 0.09, { type: "lowpass" }); },
+      })[name]?.();
+    },
     enabled: (v) => { on = v; if (!on) stopAmbience(); else if (ambKind) ambience(ambKind); },
     ambience: (kind) => { ambKind = kind; if (on) ambience(kind); },
     stop: () => { ambKind = null; stopAmbience(); },
@@ -389,7 +400,7 @@ export function loadCss(name) {
   if (document.querySelector(`link[data-world="${name}"]`)) return Promise.resolve();
   return new Promise((res) => {
     const l = document.createElement("link");
-    l.rel = "stylesheet"; l.href = `css/${name}.css?v=202612251759`; l.dataset.world = name;
+    l.rel = "stylesheet"; l.href = `css/${name}.css?v=202612252100`; l.dataset.world = name;
     l.onload = () => res(); l.onerror = () => res();
     document.head.append(l);
   });

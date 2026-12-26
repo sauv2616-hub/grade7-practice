@@ -1,8 +1,8 @@
 // Teacher screens: sign in / first-time setup, dashboard, students, marking queue, question review, settings and export.
-import { call, currentSession, passwordSignIn, setSignedOutHandler, signOut } from "./api.js?v=202612251759";
-import { clear, el } from "./dom.js?v=202612251759";
-import { drawGraph } from "./shared/charts.js?v=202612251759";
-import { mountWidget } from "./widgets/index.js?v=202612251759";
+import { call, currentSession, passwordSignIn, setSignedOutHandler, signOut } from "./api.js?v=202612252100";
+import { clear, el } from "./dom.js?v=202612252100";
+import { drawGraph } from "./shared/charts.js?v=202612252100";
+import { mountWidget } from "./widgets/index.js?v=202612252100";
 
 const app = document.getElementById("app");
 const topbar = document.getElementById("topbar");
@@ -119,7 +119,7 @@ async function viewDashboard(root) {
   classSel.onchange = () => { filters.class_code = classSel.value; viewDashboard(clear(root)); };
   testCb.onchange = () => { filters.include_test = testCb.checked; viewDashboard(clear(root)); };
   root.append(el("div", { class: "row", style: "margin-bottom:12px" }, periodSel, classSel, el("label", { class: "small" }, testCb, " Include test accounts")),
-    el("p", { class: "legend-note" }, "Weeks run Monday to Sunday, Toronto time. Hours count active time only. Accuracy = right on the first try. Predicted level = the level each skill's practice has settled at (Grade 7 easy = 7.0, medium = 7.3, hard = 7.7), middle value across skills; it starts from the placement check and firms up with practice (confidence low / medium / high). Est. math / Est. language = the brief's estimate, shown after 15 questions in a skill. Both are a practice guide, not a report card mark."));
+    el("p", { class: "legend-note" }, "Weeks run Monday to Sunday, Toronto time. Hours count active practice time only; story play is shown separately and is never part of practice hours. Accuracy = right on the first try. Predicted level = the level each skill's practice has settled at (Grade 7 easy = 7.0, medium = 7.3, hard = 7.7), middle value across skills; it starts from the placement check and firms up with practice (confidence low / medium / high). Est. math / Est. language = the brief's estimate, shown after 15 questions in a skill. Both are a practice guide, not a report card mark."));
   const box = el("div", {}, el("p", { class: "muted" }, "Loading…"));
   root.append(box);
   let d;
@@ -128,7 +128,7 @@ async function viewDashboard(root) {
   const kpi = (v, l) => el("div", { class: "kpi" }, el("div", { class: "v" }, String(v)), el("div", { class: "l" }, l));
   const subj = (name, s) => el("div", { class: "kpi" }, el("div", { class: "v" }, s.average === null ? "—" : `Grade ${s.average}`), el("div", { class: "l" }, `${name}: average estimate. Below Grade 7: ${s.below} · At: ${s.at} · Above: ${s.above} · Not enough practice yet: ${s.without_estimate}`));
   clear(box).append(
-    el("div", { class: "kpis" }, kpi(t.students, "Students"), kpi(t.hours, "Hours (active)"), kpi(t.questions, "Questions"), kpi(pct(t.accuracy), "Accuracy (first try)"),
+    el("div", { class: "kpis" }, kpi(t.students, "Students"), kpi(t.hours, "Hours (active)"), kpi(t.play_hours ?? 0, "Story play (hours)"), kpi(t.questions, "Questions"), kpi(pct(t.accuracy), "Accuracy (first try)"),
       kpi(t.predicted_math === null ? "—" : `Grade ${t.predicted_math}`, "Math: average predicted level"), kpi(t.predicted_language === null ? "—" : `Grade ${t.predicted_language}`, "Language: average predicted level"),
       subj("Math", t.math), subj("Language", t.language)),
     el("div", { class: "row", style: "align-items:flex-start;margin-top:12px" },
@@ -153,7 +153,7 @@ function predCell(level, conf) {
 }
 
 function studentTable(rows) {
-  const cols = [["number", "ID"], ["class_code", "Class"], ["hours", "Hours"], ["questions", "Questions"], ["accuracy", "Accuracy"], ["predicted_math", "Predicted math"], ["predicted_language", "Predicted language"], ["est_math", "Est. math"], ["est_language", "Est. language"], ["strongest", "Strongest skill"], ["weakest", "Weakest skill"], ["last_active", "Last active"]];
+  const cols = [["number", "ID"], ["class_code", "Class"], ["hours", "Hours"], ["questions", "Questions"], ["accuracy", "Accuracy"], ["predicted_math", "Predicted math"], ["predicted_language", "Predicted language"], ["est_math", "Est. math"], ["est_language", "Est. language"], ["strongest", "Strongest skill"], ["weakest", "Weakest skill"], ["play_minutes", "Play time (min)"], ["last_active", "Last active"]];
   let sortKey = "number", asc = true;
   const wrap = el("div", { class: "card tbl-wrap", style: "margin-top:12px" }, el("h3", {}, "Students"));
   const table = el("table", { class: "grid" });
@@ -164,7 +164,7 @@ function studentTable(rows) {
       el("tbody", {}, ...sorted.map((r) => el("tr", { tabindex: "0", style: "cursor:pointer", onclick: () => showStudent(r.id), onkeydown: (e) => { if (e.key === "Enter") showStudent(r.id); } },
         el("td", {}, String(r.number), r.is_test ? el("span", { class: "pill warn", style: "margin-left:6px" }, "test") : null), el("td", {}, r.class_code), el("td", {}, String(r.hours)), el("td", {}, String(r.questions)), el("td", {}, pct(r.accuracy)),
         el("td", {}, predCell(r.predicted_math, r.predicted_math_confidence)), el("td", {}, predCell(r.predicted_language, r.predicted_language_confidence)),
-        el("td", {}, est(r.est_math)), el("td", {}, est(r.est_language)), el("td", {}, r.strongest ?? "—"), el("td", {}, r.weakest ?? "—"), el("td", {}, fmtDate(r.last_active))))));
+        el("td", {}, est(r.est_math)), el("td", {}, est(r.est_language)), el("td", {}, r.strongest ?? "—"), el("td", {}, r.weakest ?? "—"), el("td", {}, String(r.play_minutes ?? 0)), el("td", {}, fmtDate(r.last_active))))));
     if (!rows.length) table.append(el("tr", {}, el("td", { colspan: String(cols.length), class: "muted" }, "No students yet. Add them in the Students tab.")));
   }
   render();
@@ -431,7 +431,7 @@ async function viewSettings(root) {
     }) }, "Make a new teacher code"));
   // Worlds: classmate battles and the shared class goal (students' worlds draw it as a station, an island or an isle).
   const worlds = el("div", { class: "card stack", style: "margin-top:12px" }, el("h2", {}, "Battles and class goals"),
-    el("p", { class: "small muted" }, "Students choose a world (Deep Space, Field Journal or Adventure Map); the questions are the same in all three. Battles against the computer are always on. Classmate battles pair two students in the same class; each answers questions at their own level, and they see only made-up call signs. The class goal fills as anyone in the class finishes questions; students see it as a picture, never as a number."));
+    el("p", { class: "small muted" }, "Students choose a world (Deep Sea, Outer Space, Wizarding Academy or Forester’s Field Guide); the questions are the same in all four. Battles against the computer are always on. Classmate battles pair two students in the same class; each answers questions at their own level, and they see only made-up call signs. The class goal fills as anyone in the class finishes questions; students see it as a picture, never as a number."));
   for (const c of s.classes) {
     const bmsg = el("span", { class: "small muted" });
     const tog = el("input", { type: "checkbox", "aria-label": `${c.code} classmate battles` }); tog.checked = !!c.battles_classmates;
@@ -446,7 +446,17 @@ async function viewSettings(root) {
         el("button", { class: "btn small ghost", type: "button", onclick: () => confirmBox(`Start a new class goal for ${c.code}? The class's picture starts again from the beginning.`, "Start a new goal", async () => { try { await call("teacher", { action: "class_shared_goal_set", class_code: c.code, restart: true }); gmsg.textContent = "New goal started."; } catch (e) { gmsg.textContent = errText(e); } }) }, "Start a new goal"), gmsg),
       el("div", { class: "small muted" }, `So far: ${c.goal_count} of ${c.goal_target} questions (${pctDone}%), since ${new Date(c.goal_started_at).toLocaleDateString("en-CA")}.`)));
   }
-  root.append(goals, worlds, enc, exp, codeCard);
+  // Story games: each finished stretch of practice opens a short game chapter.
+  const story = el("div", { class: "card stack", style: "margin-top:12px" }, el("h2", {}, "Story games"),
+    el("p", { class: "small muted" }, "About 12 minutes of practice opens one short story chapter (2 to 4 minutes of play). Games never earn points. If you turn them off, nothing is lost: students keep earning, and their chapter waits. Changes take effect right away."));
+  for (const c of s.classes) {
+    const msg = el("span", { class: "small muted", role: "status" }), pick = el("select", { class: "text", style: "max-width:320px", "aria-label": `${c.code} story games` },
+      ...[["off", "Off: practice only"], ["new", "New chapters"], ["all", "New chapters and past games"]].map(([v, t]) => el("option", { value: v }, t)));
+    pick.value = c.games_mode ?? "new"; let was = pick.value;
+    pick.addEventListener("change", async () => { msg.textContent = "Saving…"; try { await call("teacher", { action: "class_games_set", class_code: c.code, mode: pick.value }); was = pick.value; msg.textContent = "Saved."; } catch (e) { msg.textContent = errText(e); pick.value = was; } });
+    story.append(el("div", { class: "row" }, el("strong", { style: "min-width:40px" }, c.code), pick, msg));
+  }
+  root.append(goals, story, worlds, enc, exp, codeCard);
 }
 
 // ------------------------------------------------------------------ start

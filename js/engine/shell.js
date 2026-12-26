@@ -1,8 +1,10 @@
 // The behaviour every 3D world shares: loading, the opening shot, moving between places, the question screen, contests,
 // rewards, class goal and settings. It owns no look at all: each world passes its own words, camera views, scene and hooks, and
 // styles everything in its own stylesheet, so no two worlds share a layout.
-import { clear, el } from "../dom.js?v=202612251759";
-import { callSign, CATEGORY_OF, groupByStrand, groupStage, likelyNext, loadCss, MESSAGES, reduceMotion, REWARDS, sound, stageOf, strandKey, worn } from "../worlds/core.js?v=202612251759";
+import { clear, el } from "../dom.js?v=202612252100";
+import { homeStory } from "../games/panel.js?v=202612252100";
+import { outfit } from "../games/story.js?v=202612252100";
+import { callSign, CATEGORY_OF, groupByStrand, groupStage, likelyNext, loadCss, MESSAGES, reduceMotion, REWARDS, sound, stageOf, strandKey, worn } from "../worlds/core.js?v=202612252100";
 
 const add = (p, ...k) => { p.append(...k.flat(3).filter((x) => x !== null && x !== undefined && x !== false)); return p; };
 
@@ -54,6 +56,7 @@ export function makeWorld(spec) {
     const a = d.arena;
     if (a?.open) add(X.hud, el("aside", { class: "wx-note" }, el("strong", {}, a.open.started ? W.checkHalf : W.checkFirst), el("p", {}, a.open.from_teacher ? W.checkTeacher : W.checkWhy), btn(a.open.started ? "Continue" : "Start", () => app.go("placement"), "small")));
     else if (a?.results && a.new_results) add(X.hud, el("aside", { class: "wx-note" }, el("strong", {}, W.checkIn), btn("Read it", () => app.go("placement-results"), "small")));
+    const door = homeStory(app, { world: key }); if (door) X.hud.append(door); X.S?.setStory?.(d.story?.done || [], 0, outfit(key, d.story?.wearing).colour);
     spec.homeExtra?.(app, X);
   }
 
@@ -165,6 +168,8 @@ export function makeWorld(spec) {
     add(X.hud, card("", homeBtn(app), el("h1", {}, `${W.you} ${app.data.number}`), el("h2", {}, "Motion"), el("div", { class: "row" }, opt("motion", "auto", "Match my device"), opt("motion", "reduce", "Less"), opt("motion", "full", "Full")), el("h2", {}, "Sound"), el("div", { class: "row" }, opt("sound", false, "Off"), opt("sound", true, "On")), el("hr"), el("p", {}, "Your practice is the same in every world."), el("div", { class: "row" }, btn("Change world", () => app.go("worlds")), btn("Log out", () => app.signOut(), "ghost")), el("p", {}, el("a", { class: "credits-link", href: "credits.html" }, "Credits"))));
   }
   function updated(app, quiet) { if (!X.root) return; look(app); if (X.S) { for (const [k, n] of Object.entries(stagesOf(app))) X.S.setZone(k, n, 1); X.S.setGoal(app.data.class_goal?.stage || 0); } if (!quiet && app.screen === "home") home(app); }
+  /** A clear stage for the story: everything of the home screen put away, the world still there behind. */
+  function host(app, name) { if (name) show(app, name, name === "play" ? null : views().home, { dim: name === "story" ? 0.55 : 0, blur: name === "story" ? 0.35 : 0 }); return { world: key, S: X.S, root: X.root, hud: X.hud }; }
   void zoneNow; void cos0;
-  return { enter, leave, home, explore, frame, roundDone, placementIntro, placementResults, battleMenu, battleScreen, rewards, goal, me, updated, unlocked };
+  return { enter, leave, home, explore, frame, roundDone, placementIntro, placementResults, battleMenu, battleScreen, rewards, goal, me, updated, unlocked, host };
 }

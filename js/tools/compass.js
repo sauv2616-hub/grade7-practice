@@ -1,7 +1,7 @@
 // Compass tool on centimetre grid paper. Place the compass point (the centre), open the compass to a radius
 // using the ruler, then draw the circle. Mouse/touch: drag the point and the pencil. Keyboard: arrow keys move
 // the point, + and − open/close the compass, Enter draws. Response: { cx, cy, r } in centimetres, after drawing.
-import { el, svgEl } from "../dom.js?v=202612251759";
+import { el, svgEl } from "../dom.js?v=202612252100";
 
 export function mount(root, cfg) {
   const cols = cfg.cols ?? 14, rows = cfg.rows ?? 10, S = 40; // 1 cm = 40 px on screen

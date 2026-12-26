@@ -1,11 +1,12 @@
 // The learning flows, shared by all three worlds: a practice round, the placement check and battles.
 // Each world supplies only the look (a "frame" to put questions in, help notes, effects). The questions,
 // help, marking and ladder are the same everywhere, so no world is easier or harder than another.
-import { ApiError, call } from "../api.js?v=202612251759";
-import { announce, clear, el } from "../dom.js?v=202612251759";
-import { mountWidget } from "../widgets/index.js?v=202612251759";
-import { calculatorTool } from "../calculator.js?v=202612251759";
-import { pause, sound } from "./core.js?v=202612251759";
+import { ApiError, call } from "../api.js?v=202612252100";
+import { announce, clear, el } from "../dom.js?v=202612252100";
+import { mountWidget } from "../widgets/index.js?v=202612252100";
+import { calculatorTool } from "../calculator.js?v=202612252100";
+import { awardLine } from "../games/panel.js?v=202612252100";
+import { pause, sound } from "./core.js?v=202612252100";
 
 export function friendlyError(e) {
   if (e instanceof ApiError) {
@@ -73,6 +74,7 @@ export function askQuestion(app, frame, q, opts) {
       }
       if (r.explain) { const ol = el("ol", { class: "steps" }); for (const s of r.explain) ol.append(htmlNode("li", "", s)); body.append(ol); }
       if (r.special) body.append(el("div", { class: "special" }, "⭐ " + r.special));
+      if (r.done && r.award) { const a = awardLine(r.award); if (a) body.append(a); if (app.data?.story) Object.assign(app.data.story, { points: r.award.total, gauge: r.award.gauge, need: r.award.need, ready: r.award.ready }); }
       clear(fb).append(frame.help(kind, body));
       announce(body.textContent || "");
     }
@@ -165,6 +167,7 @@ export async function runRound(app, opts, meta = {}) {
   if (!frame.alive()) return;
   sound.play("unlock");
   W.roundDone(app, frame, { again: () => runRound(app, opts.mode === "skill" ? opts : { mode: "keep", subject: opts.subject }, meta) });
+  app.storyAfterRound?.();
   app.refresh(true);
 }
 

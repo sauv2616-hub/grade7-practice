@@ -1,13 +1,13 @@
 // Adventure Map: The Forgotten Realm. The whole screen is a hand-drawn map. Regions are strands, quests are skills.
 // Fog lifts from a region as its skills grow. Practice is a quest scroll, hints are the Mapmaker's notes,
 // battles are a siege across the Still River, rewards fill the traveller's satchel, and the class charts an isle.
-import { clear, el } from "../dom.js?v=202612251759";
+import { clear, el } from "../dom.js?v=202612252100";
 import {
   callSign, CATEGORY_OF, esc, groupByStrand, groupStage, islandShape, likelyNext, loadCss, MESSAGES, pause, REWARDS,
   reduceMotion, sound, stageOf, strandKey, svgNode, worn,
-} from "./core.js?v=202612251759";
-import { compassRose, H, MISTY, realmSvg, REGIONS, travellerMark, W } from "./mapart.js?v=202612251759";
-import { artImg } from "./art.js?v=202612251759";
+} from "./core.js?v=202612252100";
+import { compassRose, H, MISTY, realmSvg, REGIONS, travellerMark, W } from "./mapart.js?v=202612252100";
+import { artImg } from "./art.js?v=202612252100";
 
 const STAGE_WORDS = ["Shrouded", "Clearing", "Charted", "Fully charted"];
 const EMBLEMS = {

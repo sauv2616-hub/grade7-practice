@@ -1,7 +1,7 @@
 // Graph builder. The student picks a graph type, writes the title and labels, sets the scale and the source;
 // the graph is drawn live from the data. Response: { type, title, xLabel, yLabel, step, source }.
-import { el } from "../dom.js?v=202612251759";
-import { drawGraph, GRAPH_NAMES } from "../shared/charts.js?v=202612251759";
+import { el } from "../dom.js?v=202612252100";
+import { drawGraph, GRAPH_NAMES } from "../shared/charts.js?v=202612252100";
 
 export function mount(root, cfg) {
   const st = { type: "", title: "", xLabel: "", yLabel: "", step: "", source: "" };

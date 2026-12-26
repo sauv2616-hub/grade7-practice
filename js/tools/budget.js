@@ -1,7 +1,7 @@
 // Budget simulator: plan each month's money, see the running totals, and adjust when surprises happen.
 // Response: plan[month][category] as numbers.
-import { el } from "../dom.js?v=202612251759";
-import { simulate } from "../shared/budget.js?v=202612251759";
+import { el } from "../dom.js?v=202612252100";
+import { simulate } from "../shared/budget.js?v=202612252100";
 
 export function mount(root, cfg) {
   const plan = cfg.months.map(() => cfg.categories.map(() => ""));
