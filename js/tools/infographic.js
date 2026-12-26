@@ -1,8 +1,8 @@
 // Infographic builder. The student gives it a title, picks a chart for the data, chooses whether to include the
 // data table and labels, picks the key fact that tells the story, and adds the source. A live poster is drawn.
 // Response: { title, chart, table, labels, fact, source }.
-import { el } from "../dom.js?v=202612251759";
-import { drawGraph, GRAPH_NAMES } from "../shared/charts.js?v=202612251759";
+import { el } from "../dom.js?v=202612252100";
+import { drawGraph, GRAPH_NAMES } from "../shared/charts.js?v=202612252100";
 
 export function mount(root, cfg) {
   const st = { title: "", chart: "", table: false, labels: false, fact: null, source: "" };
