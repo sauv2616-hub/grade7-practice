@@ -4,7 +4,7 @@
 // Mouse/touch: tap to place or shade; drag to move a point. Keyboard: arrow keys move the cursor,
 // Enter/Space places the chosen point or shades the square, Tab chooses the next point label.
 // Response: points -> [[x, y], ...] in label order; cells -> [[col, row], ...] (col from left, row from bottom).
-import { el, svgEl } from "../dom.js?v=202612252100";
+import { el, svgEl } from "../dom.js?v=202612252143";
 
 export function mount(root, cfg) {
   return cfg.mode === "cells" ? cells(root, cfg) : points(root, cfg);
