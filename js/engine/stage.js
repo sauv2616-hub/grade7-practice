@@ -1,8 +1,8 @@
 // The shared 3D stage behind every world: renderer, air (fog with a direction and a height), film-style finishing
 // (bloom, light shafts, colour grade, soft focus), camera glides, labels pinned to things in the scene, and
 // automatic detail. Each world brings its own scene, light, colours and screens; nothing here decides a look.
-import * as T from "../../vendor/three/three.module.js?v=202612251759";
-import { reduceMotion } from "../worlds/core.js?v=202612251759";
+import * as T from "../../vendor/three/three.module.js?v=202612252100";
+import { reduceMotion } from "../worlds/core.js?v=202612252100";
 
 export { T };
 const v3 = (a) => (a.isVector3 ? a.clone() : new T.Vector3(...a));
@@ -30,10 +30,10 @@ float airAmount(float dist, float y){
 }`;
   T.ShaderChunk.fog_pars_vertex = "#ifdef USE_FOG\nvarying vec3 vAir;\n#endif";
   T.ShaderChunk.fog_vertex = "#ifdef USE_FOG\nvAir = transpose(mat3(viewMatrix)) * mvPosition.xyz;\n#endif";
-  T.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG\nuniform vec3 fogColor;\nvarying vec3 vAir;\n${glsl}\n#endif`;
+  T.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG\nuniform vec3 fogColor;\nuniform float fogNear;\nvarying vec3 vAir;\n${glsl}\n#endif`;
   T.ShaderChunk.fog_fragment = `#ifdef USE_FOG\nfloat airD = length(vAir); vec3 airV = vAir / max(airD, .001);
-float airK = airAmount(airD, cameraPosition.y + vAir.y*.5);
-#ifdef AIR_ADD\ngl_FragColor.rgb *= 1. - airK;\n#else\ngl_FragColor.rgb = mix(gl_FragColor.rgb, airColor(airV, cameraPosition.y + vAir.y*.25), airK);\n#endif\n#endif`;
+float airK = airAmount(airD * fogNear, cameraPosition.y + vAir.y*.5);
+#ifdef AIR_ADD\ngl_FragColor.rgb *= 1. - airK;\n#else\ngl_FragColor.rgb = mix(gl_FragColor.rgb, airColor(airV, cameraPosition.y + vAir.y*.25) * fogColor, airK);\n#endif\n#endif`;
   return glsl;
 }
 /** A dome that shows the air colour (and anything the world adds in extra). */
@@ -112,7 +112,7 @@ export function createStage(host, opts = {}) {
   r.toneMapping = T.NoToneMapping; r.outputColorSpace = T.LinearSRGBColorSpace; r.info.autoReset = true;
   r.shadowMap.enabled = opts.shadows !== false; r.shadowMap.type = T.PCFShadowMap;
   const fin = new Finish(r), scene = new T.Scene(), camera = new T.PerspectiveCamera(opts.fov || 40, 1, opts.near || 0.1, opts.far || 500);
-  scene.fog = new T.Fog(0, 1, 2);
+  scene.fog = new T.Fog(0xffffff, 1, 2);
   const S = {
     canvas, renderer: r, scene, camera, fin, look: fin.out.uniforms, time: 0, dt: 0, tier: opts.tier || 0, alive: true, info: {}, fps: 60,
     pos: new T.Vector3(0, 0, 10), at: new T.Vector3(), fov: opts.fov || 40, shift: [0, 0], sway: opts.sway ?? 0.12, lean: opts.lean ?? 0.35, sun: null, speed: 1,
@@ -164,6 +164,7 @@ export function createStage(host, opts = {}) {
   function frame(now) {
     raf = 0; if (!S.alive || lost) return; const calm = reduceMotion();
     const raw = last ? now - last : 16; last = now; const dt = Math.min(raw, 100) / 1000;
+    if (S.mode) return modeFrame(raw, dt);
     S.dt = calm ? 0 : dt * S.speed; S.time += S.dt;
     if (move) {
       move.t += Math.min(raw, 50 + move.ms * 0.08); const t = Math.min(1, move.t / move.ms), e = ease(t);
@@ -171,7 +172,7 @@ export function createStage(host, opts = {}) {
       S.at.lerpVectors(move.a0, move.at, ease(Math.min(1, t * 1.12))); S.fov = move.f0 + (move.fov - move.f0) * e;
       if (t >= 1) { const m = move; move = null; m.res(); }
     }
-    for (const [k, a] of lookAnim) { a.t += Math.min(raw, 100); const t = Math.min(1, a.t / a.ms), e = t * t * (3 - 2 * t); S.look[k].value = a.a + (a.b - a.a) * e; if (t >= 1) lookAnim.delete(k); }
+    easeLook(raw);
     const q = 1 - Math.exp(-dt * 2.2); for (let i = 0; i < 2; i++) { mouseNow[i] += (mouse[i] - mouseNow[i]) * q; shiftNow[i] += (S.shift[i] - shiftNow[i]) * (1 - Math.exp(-dt * 3)); }
     camera.position.copy(S.pos); tmp.subVectors(S.at, S.pos).normalize(); right.crossVectors(tmp, up).normalize();
     if (!calm) { camera.position.addScaledVector(right, mouseNow[0] * S.lean + Math.sin(S.time * 0.23) * S.sway).addScaledVector(up, -mouseNow[1] * S.lean * 0.6 + Math.sin(S.time * 0.31 + 1) * S.sway * 0.7); }
@@ -184,6 +185,29 @@ export function createStage(host, opts = {}) {
     if (raw < 250 && !document.hidden) watch(raw);
     if (!calm || move || lookAnim.size || settle-- > 0) kick();
   }
+  const easeLook = (raw) => { for (const [k, a] of lookAnim) { a.t += Math.min(raw, 100); const t = Math.min(1, a.t / a.ms), e = t * t * (3 - 2 * t); S.look[k].value = a.a + (a.b - a.a) * e; if (t >= 1) lookAnim.delete(k); } };
+  /** A story game: its own scene and camera on the same renderer and film finish. The home scene waits, untouched. */
+  function modeFrame(raw, dt) {
+    const m = S.mode, c = m.camera; S.time += dt; easeLook(raw); m.frame(Math.min(dt, 0.05), S.time);
+    if (S.mode === m) {
+      c.aspect = S.w / S.h; c.updateProjectionMatrix(); c.updateMatrixWorld();
+      if (m.sun) { tmp.copy(m.sun).project(c); const f = tmp.z < 1 ? Math.max(0, 1 - Math.max(0, Math.max(Math.abs(tmp.x), Math.abs(tmp.y)) - 1) * 0.9) : 0; fin.rays.uniforms.sun.value.set(tmp.x * 0.5 + 0.5, tmp.y * 0.5 + 0.5); S.look.rayK.value = f * (m.rays ?? 0.5); } else S.look.rayK.value = 0;
+      S.info = fin.draw(m.scene, c, S.time + 0.1); if (raw < 250 && !document.hidden) watch(raw);
+    }
+    kick();
+  }
+  /** mode: { scene, camera, frame(dt, time), sun, rays, shadows }. Null goes home. */
+  S.setMode = (m) => {
+    const old = S.mode; S.mode = m; last = 0; hist = [];
+    if (m && !old) S.keep = { auto: r.shadowMap.autoUpdate, look: Object.fromEntries(Object.entries(S.look).filter(([, u]) => typeof u.value === "number" || u.value?.isColor || u.value?.isVector2).map(([k, u]) => [k, u.value.clone ? u.value.clone() : u.value])) };
+    if (m) { r.shadowMap.autoUpdate = !!m.shadows; r.shadowMap.needsUpdate = true; } else if (S.keep) { r.shadowMap.autoUpdate = S.keep.auto; r.shadowMap.needsUpdate = true; lookAnim.clear(); for (const [k, v] of Object.entries(S.keep.look)) if (k !== "aspect") { if (v?.isColor || v?.isVector2) S.look[k].value.copy(v); else S.look[k].value = v; } S.keep = null; }
+    kick();
+  };
+  /** Draws a game's scene once, unseen, so its shaders and textures are ready and the first moments don't stutter. */
+  S.warm = (m) => {
+    const hid = []; m.scene.traverse((o) => { if (!o.visible && !o.isLight) { hid.push(o); o.visible = true; } }); const c = m.camera; c.aspect = S.w / S.h; c.updateProjectionMatrix(); c.updateMatrixWorld(); const auto = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = !!m.shadows; r.shadowMap.needsUpdate = true;
+    fin.draw(m.scene, c, S.time + 0.1); hid.forEach((o) => (o.visible = false)); r.shadowMap.autoUpdate = auto; r.shadowMap.needsUpdate = true; if (!S.mode) fin.draw(scene, S.camera, S.time + 0.1); hist = []; kick();
+  };
   // Detail drops a step when frames stay slow. If a step makes no difference, the slowness is a frame cap (battery saver, a busy
   // browser), so the sharpness goes back and stays unless things get clearly worse than that cap.
   let before = 0, cap = 0;
@@ -217,7 +241,7 @@ export function createLoader(base, version = "") {
   return {
     progress(fn) { onP = fn; },
     glb: (name) => track((async () => {
-      if (!gl) gl = Promise.all([import("../../vendor/three/GLTFLoader.js?v=202612251759"), import("../../vendor/three/meshopt_decoder.module.js?v=202612251759")]).then(([a, b]) => { const l = new a.GLTFLoader(); l.setMeshoptDecoder(b.MeshoptDecoder); return l; });
+      if (!gl) gl = Promise.all([import("../../vendor/three/GLTFLoader.js?v=202612252100"), import("../../vendor/three/meshopt_decoder.module.js?v=202612252100")]).then(([a, b]) => { const l = new a.GLTFLoader(); l.setMeshoptDecoder(b.MeshoptDecoder); return l; });
       return (await gl).loadAsync(`${base}${name}${q}`);
     })()),
     tex: (name, { srgb = false, repeat = 0, aniso = 8 } = {}) => track(tl.loadAsync(`${base}${name}${q}`).then((t) => { if (srgb) t.colorSpace = T.SRGBColorSpace; if (repeat) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(repeat, repeat); } t.anisotropy = aniso; return t; })),
@@ -250,11 +274,12 @@ export function patch(mat, uniforms, w, key) {
   mat.customProgramCacheKey = () => key || JSON.stringify(w).length + (w.light || w.vertex || w.color || "").slice(0, 60); return mat;
 }
 /** Paints rock, sand and so on by world position from three sides, so large shapes need no unwrapping. */
-export function triplanar(mat, { map, normal, scale = 0.25, normalK = 1, tint2 = null, uniforms = {}, color = "", light = "", common = "", rough = "" }, key) {
+export function triplanar(mat, { map, normal, scale = 0.25, normalK = 1, tint2 = null, uniforms = {}, color = "", light = "", common = "", rough = "", own = false }, key) {
+  if (own) mat.userData.own = true; // painted by its own shape, for rocks that tumble
   return patch(mat, { tMap: { value: map }, tNor: { value: normal }, ...uniforms }, {
-    common_v: "varying vec3 vWp; varying vec3 vWn;",
-    after_v: "vec4 wp_=vec4(transformed,1.); vec3 wn_=objectNormal;\n#ifdef USE_INSTANCING\nwp_=instanceMatrix*wp_; wn_=mat3(instanceMatrix)*wn_;\n#endif\nvWp=(modelMatrix*wp_).xyz; vWn=normalize(mat3(modelMatrix)*wn_);",
-    common_f: `varying vec3 vWp; varying vec3 vWn; uniform sampler2D tMap, tNor; ${common}
+    common_v: "varying vec3 vWp; varying vec3 vWn;" + (own ? "varying mat3 vRot;" : ""),
+    after_v: own ? "mat3 ro_=mat3(modelMatrix);\n#ifdef USE_INSTANCING\nro_=ro_*mat3(instanceMatrix);\n#endif\nvRot=mat3(normalize(ro_[0]),normalize(ro_[1]),normalize(ro_[2])); vWp=transformed*length(ro_[0]); vWn=objectNormal;" : "vec4 wp_=vec4(transformed,1.); vec3 wn_=objectNormal;\n#ifdef USE_INSTANCING\nwp_=instanceMatrix*wp_; wn_=mat3(instanceMatrix)*wn_;\n#endif\nvWp=(modelMatrix*wp_).xyz; vWn=normalize(mat3(modelMatrix)*wn_);",
+    common_f: `varying vec3 vWp; varying vec3 vWn; uniform sampler2D tMap, tNor; ${own ? "varying mat3 vRot;" : ""} ${common}
 vec4 tri(sampler2D t, vec3 p, vec3 w){ return texture2D(t,p.zy)*w.x+texture2D(t,p.xz)*w.y+texture2D(t,p.xy)*w.z; }`,
     color: `vec3 tw=pow(abs(normalize(vWn)),vec3(5.)); tw/=tw.x+tw.y+tw.z; vec3 tp=vWp*${f(scale)}; vec3 tc=tri(tMap,tp,tw).rgb*.7+tri(tMap,tp*.23+.37,tw).rgb*.3; diffuseColor.rgb*=tc; ${color}`,
     rough, light,
@@ -264,7 +289,7 @@ vec4 tri(sampler2D t, vec3 p, vec3 w){ return texture2D(t,p.zy)*w.x+texture2D(t,
 export function triNormals(mat, k = 1) {
   const old = mat.onBeforeCompile;
   mat.onBeforeCompile = (s, r) => { old(s, r); s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_maps>", `{ vec3 nx=texture2D(tNor,tp.zy).xyz*2.-1., ny=texture2D(tNor,tp.xz).xyz*2.-1., nz=texture2D(tNor,tp.xy).xyz*2.-1.; vec3 N=normalize(vWn);
-vec3 nn=normalize(vec3(0.,nx.y,nx.x)*tw.x*${f(k)}+vec3(ny.x,0.,ny.y)*tw.y*${f(k)}+vec3(nz.x,nz.y,0.)*tw.z*${f(k)}+N); normal=normalize((viewMatrix*vec4(nn,0.)).xyz)*(gl_FrontFacing?1.:-1.); }`); };
+vec3 nn=normalize(vec3(0.,nx.y,nx.x)*tw.x*${f(k)}+vec3(ny.x,0.,ny.y)*tw.y*${f(k)}+vec3(nz.x,nz.y,0.)*tw.z*${f(k)}+N); normal=normalize((viewMatrix*vec4(${mat.userData.own ? "vRot*nn" : "nn"},0.)).xyz)*(gl_FrontFacing?1.:-1.); }`); };
   return mat;
 }
 /** Soft round sprites that drift: specks, dust, embers, stars near the camera. */
