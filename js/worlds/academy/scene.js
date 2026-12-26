@@ -1,8 +1,9 @@
 // The Wizarding Academy: one great ten-sided library. Seven of its ground arches open on a chamber, one for each strand: shuttered,
 // then candlelit, then enchanted. The class restores the rose window petal by petal. Candlelight is worked out in the shader
 // (every wall knows where its own candles stand), so hundreds of flames cost almost nothing.
-import { aftermath } from "../../games/after.js?v=202612252156";
-import { airDome, beam, createLoader, createStage, motes, patch, rng, setAir, T, triNormals, triplanar } from "../../engine/stage.js?v=202612252156";
+import { aftermath } from "../../games/after.js?v=202612252317";
+import { dock } from "../../games/dock.js?v=202612252317";
+import { airDome, beam, createLoader, createStage, motes, patch, rng, setAir, T, triNormals, triplanar } from "../../engine/stage.js?v=202612252317";
 
 const A36 = Math.PI / 5, BAY = { B: 2, C: 3, D: 4, E: 5, F: 6, LB2: 7, LB3: 8 }, KIT = { B: 0, C: 1, D: 2, E: 3, F: 4, LB2: 5, LB3: 6 };
 const TINT = { B: "#ffb04a", C: "#54f0c0", D: "#6fa8ff", E: "#b48cff", F: "#ffd34a", LB2: "#ff6f8e", LB3: "#5fe08a" };
@@ -22,7 +23,7 @@ const NZ = `float h2(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33
 export async function buildAcademy(host, { version = "", onProgress, stages = {}, onTier } = {}) {
   const st = createStage(host, { fov: 50, near: 0.15, far: 1500, sway: 0.07, lean: 0.4, tier: 1, onTier }); if (!st) return null; const { scene, renderer } = st, load = createLoader("assets/wizard/", version); load.progress(onProgress || (() => {}));
   const moonD = V(-0.34, 0.6, -0.72).normalize(), air = setAir({ up: "#060b1c", mid: "#16233f", down: "#0a1020", glow: "#3d5a8c", sun: [-0.42, 0.24, -0.88], focus: 7, density: 0.0072, maxFog: 0.94 });
-  const [hallM, relM, outM, stD, stN, wdD] = await Promise.all([load.glb("hall.glb?v=202612252156"), load.glb("relics.glb?v=202612252156"), load.glb("outside.glb?v=202612252156"), load.tex("stone_d.jpg?v=202612252156", { srgb: true, repeat: 1 }), load.tex("stone_n.jpg?v=202612252156", { repeat: 1 }), load.tex("wood_d.jpg?v=202612252156", { srgb: true, repeat: 1 })]);
+  const [hallM, relM, outM, stD, stN, wdD] = await Promise.all([load.glb("hall.glb?v=202612252317"), load.glb("relics.glb?v=202612252317"), load.glb("outside.glb?v=202612252317"), load.tex("stone_d.jpg?v=202612252317", { srgb: true, repeat: 1 }), load.tex("stone_n.jpg?v=202612252317", { repeat: 1 }), load.tex("wood_d.jpg?v=202612252317", { srgb: true, repeat: 1 })]);
   const U = { uLit: { value: new Array(10).fill(0) }, uEn: { value: new Array(10).fill(0) }, uTint: { value: Array.from({ length: 10 }, () => new T.Color("#ffb050")) }, uT: { value: 0 }, uOrb: { value: new T.Vector4(0, 5.6, 0, 26) }, uOrbC: { value: new T.Color("#58a8ff") }, uWarm: { value: new T.Color(1, 0.5, 0.17) } }; for (const k in BAY) U.uTint.value[BAY[k]].set(TINT[k]);
   const GLOW = "{ vec3 aN=normalize((vec4(normal,0.)*viewMatrix).xyz); vec3 aL=candles(vWp,aN); vec3 aV=normalize(cameraPosition-vWp); outgoingLight+=aL*(diffuseColor.rgb*(1.-metalnessFactor*.75)*1.05+mix(vec3(.02),diffuseColor.rgb,metalnessFactor)*pow(max(1.-abs(dot(aN,aV)),0.),2.)*(1.-roughnessFactor)*2.4+diffuseColor.rgb*metalnessFactor*1.5); }";
   const WP = { common_v: "varying vec3 vWp;", after_v: "vec4 wp_=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwp_=instanceMatrix*wp_;\n#endif\nvWp=(modelMatrix*wp_).xyz;" };
@@ -104,7 +105,7 @@ export async function buildAcademy(host, { version = "", onProgress, stages = {}
   function setZone(k, n, ms = 0) { const z = zones[k]; if (!z) return; z.to = [0.06, 0.42, 0.85, 1][n]; z.eTo = n === 3 ? 1 : 0; z.sTo = [0, 0.35, 1, 1][n]; if (!ms) { z.lit = z.to; z.en = z.eTo; z.sh = z.sTo; z.set = 0; } } for (const k in zones) setZone(k, stages[k] ?? 0);
   // the student's book of spells
   function tome(m) { const g = new T.Group(), b = obj([8, 9, 10], m), h = halo(4.4, 0.3, "#ffb45c"); b.position.y = 0.05; h.position.set(0, 0.85, -0.5); g.add(b, h); g.userData = { b, h }; return g; }
-  const book = tome(cover), stand = obj([12]), bookL = new T.PointLight("#ffb45c", 5, 7, 1.8); scene.add(book, stand, bookL); let rival = null, rstand = null;
+  const book = tome(cover), stand = obj([12]), bookL = new T.PointLight("#ffb45c", 13, 8, 1.8); scene.add(book, stand, bookL); let rival = null, rstand = null;
   function pose(duel) { book.position.set(duel ? 4.4 : 3.35, 2.42, duel ? 5.4 : 7.7); book.rotation.y = duel ? -0.75 : -0.42; stand.position.set(book.position.x, 0, book.position.z); bookL.position.set(book.position.x - 0.7, 3.9, book.position.z + 1.9); } pose(false);
   function showOther(on) { if (on && !rival) { const m = cover.clone(); m.onBeforeCompile = cover.onBeforeCompile; m.customProgramCacheKey = cover.customProgramCacheKey; m.color.set("#2c4a8a"); rival = tome(m); rival.userData.h.material.uniforms.c.value.set("#7fb0ff"); rstand = obj([12]); rival.position.set(-4.4, 2.42, 5.4); rival.rotation.y = 0.75; rstand.position.set(-4.4, 0, 5.4); scene.add(rival, rstand); } if (rival) rival.visible = rstand.visible = on; pose(on); }
   const setGoal = (n) => { roseU.petals.value = Math.max(0, Math.min(8, n)); };
@@ -123,12 +124,12 @@ export async function buildAcademy(host, { version = "", onProgress, stages = {}
     for (const [b, i] of [[book, 0], [rival, 1]]) if (b) { b.userData.b.position.y = 0.12 + Math.sin(t * 0.8 + i * 2) * 0.05; b.userData.b.rotation.y = Math.sin(t * 0.35 + i) * 0.08; }
     if (wv >= 0) { wv += dt; const q = wv / 1.6; wave.visible = q < 1; wave.scale.setScalar(0.6 + 3 * Math.sqrt(q)); wu.k.value = Math.max(0, 1 - q) ** 1.5; if (q >= 1) wv = -1; }
   });
-  const badge = new T.Object3D(); badge.position.set(0.05, 0.86, 0.24); book.userData.b.add(badge);
-  const now = { cover: "#7a3038", flame: "#ffb45c", look: 0 }, not = new Set([arm, helix, table, spread, book, stand, bookL, wave, sparks, dust, badge, ...Object.values(magic).flatMap((m) => [m.mg])]);
+ 
+  const now = { cover: "#8a2b36", flame: "#ffb45c" }, not = new Set([arm, helix, table, spread, book, stand, bookL, wave, sparks, dust, ...Object.values(magic).flatMap((m) => [m.mg])]);
   /** For the story games: the whole hall again (it shares every shape and material with this one), and the parts it is made of. */
   const parts = { hall: () => { const g = new T.Group(); for (const c of [...scene.children]) if (!not.has(c) && c.name !== "story") g.add(c.clone()); return g; }, dome: scene.children.find((c) => c.renderOrder === -10), keep, mist, air, glassU, beams, NZ, LEAD, SIGIL, stD, stN, wdD, U, by, matFor, obj, halo, geoB, rose: roseU, env: env.texture, moonD, now };
-  Object.assign(st, { kit: parts, tint: (c) => cover.color.set(c).multiplyScalar(1.25) }); return Object.assign(st, { setStory: aftermath("wizard", st), kit: parts, zones, setZone, setGoal, showOther, spots: { math: dir(2.1 * A36, 14, 6.6), language: dir(-2.1 * A36, 14, 6.6), goal: dir(0, 15, 21.2), badge }, book, one,
-    setTome: (o) => { Object.assign(now, o); cover.color.set(o.cover).multiplyScalar(1.25); flameU.tone.value.set(o.flame); book.userData.h.material.uniforms.c.value.set(o.flame); bookL.color.set(o.flame); book.userData.b.children.forEach((m) => { if (m.userData.kit) m.visible = m.userData.kit <= 8 + o.look; }); },
+  cover.color.set(now.cover).multiplyScalar(1.25); flameU.tone.value.set(now.flame); book.userData.h.material.uniforms.c.value.set(now.flame); bookL.color.set(now.flame); book.userData.b.children.forEach((m) => { if (m.userData.kit) m.visible = m.userData.kit <= 8; });
+  Object.assign(st, { kit: parts, tint: (c) => cover.color.set(c).multiplyScalar(1.25) }); return Object.assign(st, { wear: dock({ st, world: "wizard", hull: book, always: true, size: 0.82 }), setStory: aftermath("wizard", st), kit: parts, zones, setZone, setGoal, showOther, spots: { math: dir(2.1 * A36, 14, 6.6), language: dir(-2.1 * A36, 14, 6.6), goal: dir(0, 15, 21.2) }, book, one,
     celebrate: (k) => { const z = zones[k]; pulse(z ? V(z.at.x, 3.4, z.at.z) : V(0, 5.6, 0), z ? TINT[k] : "#8fc4ff"); }, duelHit: (mine) => pulse((mine ? book : rival).position.clone().add(V(0, 0.9, 0)), mine ? "#ffd27a" : "#7fb0ff") });
 }
 function merge(gs) { const p = [], n = [], ix = []; let o = 0; for (const g of gs) { const P = g.attributes.position, N = g.attributes.normal; for (let i = 0; i < P.count; i++) { p.push(P.getX(i), P.getY(i), P.getZ(i)); n.push(N.getX(i), N.getY(i), N.getZ(i)); } for (let i = 0; i < g.index.count; i++) ix.push(g.index.getX(i) + o); o += P.count; } const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(p, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(n, 3)); g.setIndex(ix); return g; }
