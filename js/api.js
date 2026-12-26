@@ -1,6 +1,6 @@
 // Talks to the server functions. Keeps the sign-in in this browser tab only (sessionStorage),
 // refreshes it before it expires, and signs out after 15 minutes with no activity.
-import { ANON_KEY, IDLE_MINUTES, REGION, SUPABASE_URL } from "./config.js?v=202612252156";
+import { ANON_KEY, IDLE_MINUTES, REGION, SUPABASE_URL } from "./config.js?v=202612252317";
 
 const KEY = "g7p.session";
 let session = load();

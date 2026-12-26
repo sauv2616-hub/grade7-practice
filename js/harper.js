@@ -5,7 +5,7 @@ let linterPromise = null;
 async function getLinter() {
   if (!linterPromise) {
     linterPromise = (async () => {
-      const mod = await import("../vendor/harper/harper.js?v=202612252156");
+      const mod = await import("../vendor/harper/harper.js?v=202612252317");
       // The checker's binary is stored in three parts (each under the upload size limit) and joined here.
       const parts = await Promise.all([0, 1, 2].map(async (i) => {
         const res = await fetch(new URL(`../vendor/harper/harper.wasm.part${i}`, import.meta.url));
