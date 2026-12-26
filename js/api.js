@@ -1,6 +1,6 @@
 // Talks to the server functions. Keeps the sign-in in this browser tab only (sessionStorage),
 // refreshes it before it expires, and signs out after 15 minutes with no activity.
-import { ANON_KEY, IDLE_MINUTES, REGION, SUPABASE_URL } from "./config.js?v=202612251759";
+import { ANON_KEY, IDLE_MINUTES, REGION, SUPABASE_URL } from "./config.js?v=202612252100";
 
 const KEY = "g7p.session";
 let session = load();
@@ -133,7 +133,7 @@ setInterval(() => {
   if (Date.now() - lastPing < 30_000) return;
   pendingInput = false;
   lastPing = Date.now();
-  call("practice", { action: "ping" }).catch(() => {});
+  call("practice", { action: "ping", ...(globalThis.__g7playing?.() ? { playing: true } : {}) }).catch(() => {});
 }, 5000);
 
 for (const ev of ["pointerdown", "keydown", "touchstart", "input", "wheel"]) {
