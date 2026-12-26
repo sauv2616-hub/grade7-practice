@@ -1,8 +1,8 @@
 // Teacher screens: sign in / first-time setup, dashboard, students, marking queue, question review, settings and export.
-import { call, currentSession, passwordSignIn, setSignedOutHandler, signOut } from "./api.js?v=202612252100";
-import { clear, el } from "./dom.js?v=202612252100";
-import { drawGraph } from "./shared/charts.js?v=202612252100";
-import { mountWidget } from "./widgets/index.js?v=202612252100";
+import { call, currentSession, passwordSignIn, setSignedOutHandler, signOut } from "./api.js?v=202612252143";
+import { clear, el } from "./dom.js?v=202612252143";
+import { drawGraph } from "./shared/charts.js?v=202612252143";
+import { mountWidget } from "./widgets/index.js?v=202612252143";
 
 const app = document.getElementById("app");
 const topbar = document.getElementById("topbar");
@@ -10,9 +10,17 @@ let tab = "dashboard";
 
 setSignedOutHandler((why) => showSignIn(why === "idle" ? "You were signed out after 15 minutes without activity." : "Please sign in again."));
 
+// Dark mode: follows the computer's setting until the teacher picks one; the choice is remembered on this device.
+const THEME = "g7.teacher.theme", darkOS = matchMedia("(prefers-color-scheme: dark)");
+const themeNow = () => { let t = null; try { t = localStorage.getItem(THEME); } catch { /* storage blocked */ } return t === "dark" || t === "light" ? t : darkOS.matches ? "dark" : "light"; };
+function applyTheme() { const t = themeNow(); document.documentElement.dataset.theme = t; const b = document.querySelector(".theme-btn"); if (b) b.textContent = t === "dark" ? "Light mode" : "Dark mode"; }
+darkOS.addEventListener("change", applyTheme);
+
 function setTop(signedIn) {
   clear(topbar);
-  topbar.append(el("div", { class: "brand" }, el("span", { class: "dot", "aria-hidden": "true" }), "Practice for teachers"), el("div", { class: "spacer" }));
+  topbar.append(el("div", { class: "brand" }, el("span", { class: "dot", "aria-hidden": "true" }), "Practice for teachers"), el("div", { class: "spacer" }),
+    el("button", { class: "btn ghost small theme-btn", type: "button", onclick: () => { try { localStorage.setItem(THEME, themeNow() === "dark" ? "light" : "dark"); } catch { /* storage blocked */ } applyTheme(); } }));
+  applyTheme();
   if (signedIn) topbar.append(el("button", { class: "btn ghost small", type: "button", onclick: async () => { await signOut(); showSignIn("You are signed out."); } }, "Log out"));
 }
 
@@ -325,7 +333,7 @@ async function viewMarking(root) {
     const card = el("div", { class: "card stack", style: "margin-top:10px" },
       el("div", { class: "small muted" }, `Student ${it.number} · ${it.class_code} · ${it.skill} · ${fmtDate(it.created_at)}`),
       el("div", { class: "small" }, it.prompt),
-      el("blockquote", { style: "margin:0;padding:10px;background:#f7f9fd;border-radius:10px;white-space:pre-wrap" }, it.response),
+      el("blockquote", { class: "quote" }, it.response),
       el("div", { class: "row" }, goodSel, el("button", { class: "btn green small", type: "button", onclick: () => mark(true, goodSel.value) }, "Got it")),
       el("div", { class: "row" }, againSel, el("button", { class: "btn orange small", type: "button", onclick: () => mark(false, againSel.value) }, "Try again")), err);
     async function mark(gotIt, code) {
@@ -343,10 +351,19 @@ async function viewReview(root) {
   let list;
   try { list = await call("teacher", { action: "review_list" }); } catch (e) { clear(root).append(el("p", { class: "error" }, errText(e))); return; }
   const subjSel = el("select", { class: "text", style: "max-width:200px", "aria-label": "Subject" }, el("option", { value: "math" }, "Math"), el("option", { value: "language" }, "Language"));
-  const body = el("div");
+  const body = el("div"), all = el("div", { class: "card stack approve-all" });
+  const drawAll = () => {
+    const steps = list.flatMap((s) => s.grades.flatMap((g) => g.steps)), left = steps.filter((x) => !x.approved).length, msg = el("p", { class: "small", role: "status" });
+    clear(all).append(el("p", {}, left ? `${left} of ${steps.length} steps still need approval. Students can't practise a step until it's approved.` : "Every question step is approved. Students can practise all of them, except any you've turned off."));
+    if (left) all.append(el("div", { class: "row" }, el("button", { class: "btn green", type: "button", onclick: () => confirmBox("Approve every math and language question, in every grade and difficulty? Students can start using them right away. Steps you turned off stay off, and you can still turn any step off later.", "Approve all questions", async () => {
+      msg.textContent = "Approving…";
+      try { await call("teacher", { action: "review_approve_all", confirm: "ALL" }); list = await call("teacher", { action: "review_list" }); render(); } catch (e) { msg.textContent = errText(e); }
+    }) }, "Approve all questions"), msg));
+  };
   clear(root).append(el("div", { class: "row" }, el("h2", { style: "margin:0" }, "Question review"), el("span", { class: "spacer" }), subjSel),
-    el("p", { class: "small muted" }, "Preview samples for any step, then approve it or turn it off. Real students only get approved steps; test accounts get every step that is on. Grades shown as skipped have no matching expectation."), body);
+    el("p", { class: "small muted" }, "Preview samples for any step, then approve it or turn it off. Real students only get approved steps; test accounts get every step that is on. Grades shown as skipped have no matching expectation."), all, body);
   const render = () => {
+    drawAll();
     clear(body);
     for (const s of list.filter((x) => x.subject === subjSel.value)) {
       const steps = s.grades.flatMap((g) => g.steps);
@@ -378,7 +395,7 @@ async function preview(skill, grade, difficulty) {
   try { d = await call("teacher", { action: "review_preview", skill_id: skill.id, grade, difficulty, count: 3 }); } catch (e) { clear(body).append(el("p", { class: "error" }, errText(e))); return; }
   clear(body).append(el("p", { class: "small muted" }, `${d.expectation} · ${d.source}`));
   d.samples.forEach((s, i) => {
-    const card = el("div", { class: "card stack", style: "margin-top:8px;background:#fbfcff" }, el("div", { class: "small muted" }, `Sample ${i + 1} · ${s.template}`));
+    const card = el("div", { class: "card stack sample", style: "margin-top:8px" }, el("div", { class: "small muted" }, `Sample ${i + 1} · ${s.template}`));
     const p = el("div", { class: "prompt" }); p.innerHTML = s.prompt; card.append(p);
     if (s.svg) { const sv = el("div", { class: "diagram" }); sv.innerHTML = s.svg; card.append(sv); }
     const area = el("div"); card.append(area);
@@ -431,16 +448,19 @@ async function viewSettings(root) {
     }) }, "Make a new teacher code"));
   // Worlds: classmate battles and the shared class goal (students' worlds draw it as a station, an island or an isle).
   const worlds = el("div", { class: "card stack", style: "margin-top:12px" }, el("h2", {}, "Battles and class goals"),
-    el("p", { class: "small muted" }, "Students choose a world (Deep Sea, Outer Space, Wizarding Academy or Forester’s Field Guide); the questions are the same in all four. Battles against the computer are always on. Classmate battles pair two students in the same class; each answers questions at their own level, and they see only made-up call signs. The class goal fills as anyone in the class finishes questions; students see it as a picture, never as a number."));
+    el("p", { class: "small muted" }, "Students choose a world (Deep Sea, Outer Space, Wizarding Academy or Forester’s Field Guide); the questions are the same in all four. Battles against the computer are always on. For a classmate battle, a student types another student's number and plays five questions; the other student accepts when they next sign in and plays theirs. Each answers at their own level, a tie is settled by one timed question, and they see student numbers, never names. Battles stay inside a class unless you turn on “Other classes too” for both classes. The class goal fills as anyone in the class finishes questions; students see it as a picture, never as a number."));
   for (const c of s.classes) {
     const bmsg = el("span", { class: "small muted" });
     const tog = el("input", { type: "checkbox", "aria-label": `${c.code} classmate battles` }); tog.checked = !!c.battles_classmates;
     tog.addEventListener("change", async () => { try { await call("teacher", { action: "class_battles_set", class_code: c.code, on: tog.checked }); bmsg.textContent = tog.checked ? "Classmate battles on." : "Classmate battles off."; } catch (e) { bmsg.textContent = errText(e); tog.checked = !tog.checked; } });
+    const cross = el("input", { type: "checkbox", "aria-label": `${c.code} can battle other classes` }); cross.checked = !!c.battles_cross; cross.disabled = !tog.checked;
+    tog.addEventListener("change", () => { cross.disabled = !tog.checked; });
+    cross.addEventListener("change", async () => { try { await call("teacher", { action: "class_battles_set", class_code: c.code, cross: cross.checked }); bmsg.textContent = cross.checked ? `${c.code} can battle other classes that have this on.` : `${c.code} battles stay in ${c.code}.`; } catch (e) { bmsg.textContent = errText(e); cross.checked = !cross.checked; } });
     const target = el("input", { class: "text", type: "text", inputmode: "numeric", value: String(c.goal_target), style: "max-width:110px", "aria-label": `${c.code} class goal size` });
     const gmsg = el("span", { class: "small muted" });
     const pctDone = Math.round((c.goal?.fraction ?? 0) * 100);
-    worlds.append(el("div", { class: "stack", style: "border-top:1px solid #e3e8f2;padding-top:10px" },
-      el("div", { class: "row" }, el("strong", { style: "min-width:40px" }, c.code), el("label", { class: "row", style: "gap:6px" }, tog, "Classmate battles"), bmsg),
+    worlds.append(el("div", { class: "stack", style: "border-top:1px solid var(--line);padding-top:10px" },
+      el("div", { class: "row" }, el("strong", { style: "min-width:40px" }, c.code), el("label", { class: "row", style: "gap:6px" }, tog, "Classmate battles"), el("label", { class: "row", style: "gap:6px" }, cross, "Other classes too"), bmsg),
       el("div", { class: "row" }, el("span", {}, "Class goal:"), target, el("span", {}, "questions"),
         el("button", { class: "btn small ghost", type: "button", onclick: async () => { try { await call("teacher", { action: "class_shared_goal_set", class_code: c.code, target: Number(target.value) }); gmsg.textContent = "Saved."; } catch (e) { gmsg.textContent = errText(e); } } }, "Save"),
         el("button", { class: "btn small ghost", type: "button", onclick: () => confirmBox(`Start a new class goal for ${c.code}? The class's picture starts again from the beginning.`, "Start a new goal", async () => { try { await call("teacher", { action: "class_shared_goal_set", class_code: c.code, restart: true }); gmsg.textContent = "New goal started."; } catch (e) { gmsg.textContent = errText(e); } }) }, "Start a new goal"), gmsg),
