@@ -1,6 +1,6 @@
 // Outer Space: subjects are star systems, strands are planets, skills are settlements whose lights spread across the night side.
-import { makeWorld } from "../engine/shell.js?v=202612252100";
-import { el } from "../dom.js?v=202612252100";
+import { makeWorld } from "../engine/shell.js?v=202612252143";
+import { el } from "../dom.js?v=202612252143";
 
 const add = (a, x, y, z) => [a.x + x, a.y + y, a.z + z];
 function near(S, k, dist, up, turn) {
@@ -9,7 +9,7 @@ function near(S, k, dist, up, turn) {
 }
 export default makeWorld({
   key: "space", body: "w-cosmos", css: "cosmos", name: "Outer Space", exposure: 1.1, brighter: { zone: 1.15, done: 1.25 },
-  build: async (root, o) => (await import("./cosmos/scene.js?v=202612252100")).buildSpace(root, o),
+  build: async (root, o) => (await import("./cosmos/scene.js?v=202612252143")).buildSpace(root, o),
   sounds: { press: "select", move: "beep", right: "surge", done: "warp", ambience: "space" },
   dims: { ask: [0.35, 0.12], card: [0.3, 0.1] }, shift: { zone: [0.2, 0], ask: [0.27, 0], refit: [-0.16, 0] },
   places: {

@@ -1,10 +1,11 @@
 // Deep Sea: the student pilots a research sub over an unmapped trench. Subjects are expeditions, strands are places on
 // the trench walls, skills are the living things there. A place goes from bare rock to full reef as its skills grow.
 // Questions are read off a solid chart sheet in the sub's instrument frame while the sea goes dim and quiet behind it.
-import { clear, el } from "../dom.js?v=202612252100";
-import { homeStory } from "../games/panel.js?v=202612252100";
-import { outfit } from "../games/story.js?v=202612252100";
-import { callSign, CATEGORY_OF, groupByStrand, groupStage, likelyNext, loadCss, MESSAGES, pause, reduceMotion, REWARDS, sound, stageOf, strandKey, worn } from "./core.js?v=202612252100";
+import { duelNote, hasNews, lobbyBody } from "./duel.js?v=202612252143";
+import { clear, el } from "../dom.js?v=202612252143";
+import { homeStory } from "../games/panel.js?v=202612252143";
+import { outfit } from "../games/story.js?v=202612252143";
+import { callSign, CATEGORY_OF, groupByStrand, groupStage, likelyNext, loadCss, MESSAGES, pause, reduceMotion, REWARDS, sound, stageOf, strandKey, worn } from "./core.js?v=202612252143";
 
 const PLACES = {
   B: { name: "Number Shelf", about: "Integers, fractions and percents" }, C: { name: "Pattern Gardens", about: "Patterns, algebra and coding" }, D: { name: "Data Hollow", about: "Graphs, averages and chance" },
@@ -28,7 +29,7 @@ async function enter(app, host) {
   const bar = el("i"), load = el("div", { class: "sea-load", role: "status" }, el("strong", {}, "Deep Sea"), el("span", {}, "Flooding the ballast tanks"), el("div", { class: "bar" }, bar));
   host.append(root); await loadCss("sea"); root.append(load);
   try {
-    const { buildSea } = await import("./sea/scene.js?v=202612252100");
+    const { buildSea } = await import("./sea/scene.js?v=202612252143");
     S = await buildSea(root, { stages: stagesOf(app), onProgress: (f) => (bar.style.width = `${Math.round(f * 100)}%`) });
   } catch (e) { console.error(e); S = null; }
   root.classList.toggle("no3d", !S); root.append(tags, hud); look(app); S?.setGoal(app.data.class_goal?.stage || 0); sound.ambience("sea"); load.remove();
@@ -62,7 +63,7 @@ function home(app) {
   for (const [s, name] of subjects) tag(S ? new S.pos.constructor(...place[s]) : null, el("button", { class: `beacon ${s}`, type: "button", onclick: () => { sound.play("ping"); app.go("explore", s); } }, el("i", { class: "sea-dot", "aria-hidden": "true" }), el("strong", {}, name), el("span", {}, "Choose where to dive")), { clamp: [90, 16, 190, 16] });
   if (S) tag(S.stationAt.clone().add(new S.pos.constructor(0, 9, 0)), el("button", { class: "beacon quiet", type: "button", onclick: () => app.go("goal") }, el("i", { class: "sea-dot", "aria-hidden": "true" }), el("strong", {}, "Class station")), { clamp: [80, 16, 260, 16] });
   add(hud, el("nav", { class: "rail", "aria-label": "Sub controls" },
-    btn("Contests", () => app.go("battle-menu"), "key"), btn("Refit the sub", () => app.go("rewards"), "key"), S ? null : btn("Class station", () => app.go("goal"), "key"), btn("Crew cabin", () => app.go("me"), "key")),
+    btn("Contests", () => app.go("battle-menu"), `key ${hasNews(d) ? "has-news" : ""}`), btn("Refit the sub", () => app.go("rewards"), "key"), S ? null : btn("Class station", () => app.go("goal"), "key"), btn("Crew cabin", () => app.go("me"), "key")),
     el("section", { class: "console" }, el("div", { class: "next" }, el("h1", {}, next ? PLACES[strandKey(next)]?.name || "The trench" : "The trench"), el("p", {}, next ? `Next on the chart: ${next.title}` : "Pick a place to dive."),
       el("div", { class: "line", role: "img", "aria-label": d.goal >= 1 ? "This week's dive line is complete" : "This week's dive line so far" }, ...Array.from({ length: 10 }, (_, i) => el("i", { class: i < wk ? "on" : "" })))),
       next ? btn("Dive", () => dive(app, { mode: "keep" }), "primary dive") : null));
@@ -70,6 +71,7 @@ function home(app) {
   const a = d.arena;
   if (a?.open) add(hud, el("aside", { class: "signal" }, el("strong", {}, a.open.started ? "Your sounding is half done" : "Take a sounding first"), el("p", {}, a.open.from_teacher ? "Your teacher has asked for a new sounding." : "It finds the right depth for you to start."), btn(a.open.started ? "Continue" : "Start", () => app.go("placement"), "small")));
   else if (a?.results && a.new_results) add(hud, el("aside", { class: "signal" }, el("strong", {}, "Your sounding is in"), btn("Read it", () => app.go("placement-results"), "small")));
+  else { const n = duelNote(app, btn, "signal"); if (n) hud.append(n); }
 }
 
 // ------------------------------------------------------------------ expeditions, places and skills
@@ -142,12 +144,16 @@ const DUEL = { pos: [1.6, 1.4, 12.5], at: [2.2, -1.6, -4], fov: 46 };
 function battleMenu(app) {
   const on = app.data.battles?.classmates; show(app, "card", S && DUEL, { dim: 0.2 }); S?.showOther(true, 1);
   add(hud, el("section", { class: "sea-card wide low" }, homeBtn(app), el("h1", {}, "Two subs, one trench"), el("p", {}, "Each round, both pilots answer a question picked for them. A right answer on the first try, with no hint, lights one of your beacons. First to light five wins."),
-    el("ul", {}, el("li", {}, "Three in a row charges a flare: your next beacon counts twice."), el("li", {}, "Silt cloud: once per contest, use it before you answer to block the other sub's beacon that round."), el("li", {}, "Call signs are made up each time. Nobody sees who you are.")),
-    el("div", { class: "row" }, btn("Against the computer", () => app.go("battle", "computer"), "primary"), on ? btn("Find a classmate", () => app.go("battle", "classmate")) : el("p", { class: "note" }, "Your teacher hasn't opened classmate contests yet."))));
+    el("ul", {}, el("li", {}, "Three in a row charges a flare: your next beacon counts twice."), el("li", {}, "Silt cloud: once per contest, use it before you answer to block the other sub's beacon that round."), el("li", {}, "Battling a classmate? You each answer five in your own time, and most right wins.")),
+    el("div", { class: "row" }, btn("Against the computer", () => app.go("battle", "computer"), "primary"), btn(on ? "Battle a classmate" : "Past battles", () => app.go("battle-lobby"), hasNews(app.data) ? "has-news" : ""))));
 }
-function battleScreen(app) {
-  const id = app.screenId; let onLeave = () => {}, onShield = () => {}, onMsg = () => {}; show(app, "duel", S && DUEL, { dim: 0.25 }); S?.showOther(true, 1); const V = S?.pos.constructor;
-  const crew = (c) => el("div", { class: `crew ${c}` }, el("strong", {}), el("div", { class: "five", role: "img" }), el("p", { class: "say" })), me = crew("me"), them = crew("them"), round = el("strong", {}, "Contest"), flare = el("span", { class: "flare" }, "Flare"), silt = el("button", { class: "w-btn small", type: "button", onclick: () => onShield() }, "Silt cloud"), wait = el("p", { class: "status hidden", role: "status" }, "Waiting for the other sub…");
+function battleLobby(app) {
+  show(app, "card", S && DUEL, { dim: 0.3 }); S?.showOther(true, 1);
+  add(hud, el("section", { class: "sea-card wide low lobby" }, btn("Back", () => app.go("battle-menu"), "ghost small back"), el("h1", {}, app.data.battles?.classmates ? "Battle a classmate" : "Past battles"), lobbyBody(app, btn)));
+}
+function battleScreen(app, turns) {
+  const id = app.screenId; let onLeave = () => {}, onShield = () => {}, onMsg = () => {}; show(app, "duel", S && DUEL, { dim: 0.25 }); if (turns) hud.classList.add("turns"); S?.showOther(true, 1); const V = S?.pos.constructor;
+  const crew = (c) => el("div", { class: `crew ${c}` }, el("strong", {}), el("div", { class: "five", role: "img" }), el("p", { class: "say" })), me = crew("me"), them = crew("them"), round = el("strong", {}, "Contest"), flare = el("span", { class: "flare" }, "Flare"), silt = el("button", { class: "w-btn small sh", type: "button", onclick: () => onShield() }, "Silt cloud"), wait = el("p", { class: "status hidden", role: "status" }, "Waiting for the other sub…");
   const q = sheet(el("div", {}, round, flare), el("div", { class: "row" }, silt, el("button", { class: "w-btn ghost small", type: "button", onclick: () => onLeave() }, "Leave"))); q.box.querySelector(".paper").append(wait);
   add(hud, el("div", { class: "crews" }, me, them), q.box, el("div", { class: "says", role: "group", "aria-label": "Send a message" }, ...MESSAGES.map((m, i) => el("button", { type: "button", onclick: () => onMsg(i) }, m))));
   const five = (c, n) => { const b = c.querySelector(".five"); clear(b); for (let i = 0; i < 5; i++) b.append(el("i", { class: i < n ? "on" : "" })); b.setAttribute("aria-label", `${n} of 5 beacons lit`); }; five(me, 0); five(them, 0);
@@ -155,12 +161,12 @@ function battleScreen(app) {
   return {
     labels: { check: "Check", hint: "Hint", next: "Continue", finish: "Continue", submit: "Check", notYet: "" }, alive: () => app.screenId === id && !!hud,
     setQuestion(p) { q.status.textContent = ""; clear(q.host).append(p); }, questionHeader: (x) => el("div", { class: "q-skill" }, x.skill_title), help: helpBox, effect() {}, setProgress() {}, status(t) { q.status.textContent = t || ""; },
-    onLeave(f) { onLeave = f; }, onShield(f) { onShield = f; }, onMessage(f) { onMsg = f; },
+    put(n) { q.status.textContent = ""; clear(q.host).append(n); }, onLeave(f) { onLeave = f; }, onShield(f) { onShield = f; }, onMessage(f) { onMsg = f; },
     notice(t, fatal) { q.status.textContent = t; if (fatal) q.host.append(btn("Back to contests", () => app.go("battle-menu"))); },
     searching(on) { clear(q.host); if (on) q.host.append(el("p", {}, "Listening for a classmate's sub. They need to choose “Find a classmate” too.")); them.classList.toggle("away", on); }, waiting(on) { wait.classList.toggle("hidden", !on); },
     render(st) {
-      const v = st.view; if (!v) return; me.querySelector("strong").textContent = callSign("sea", v.me.sign); them.querySelector("strong").textContent = callSign("sea", v.them.sign) + (st.kind === "computer" ? " (computer)" : ""); five(me, v.me.progress); five(them, v.them.progress);
-      round.textContent = `Round ${v.round}${v.round_ms_left !== null && !v.winner ? `, ${Math.ceil(v.round_ms_left / 1000)} seconds left` : ""}`; silt.disabled = v.me.shield_used || v.me.answered; silt.textContent = v.me.shield_up ? "Silt is up" : v.me.shield_used ? "Silt used" : "Silt cloud"; flare.classList.toggle("on", v.me.streak >= 2); flare.textContent = v.me.streak >= 2 ? "Flare ready" : "";
+      const v = st.view; if (!v) return; me.querySelector("strong").textContent = v.me.name || callSign("sea", v.me.sign); them.querySelector("strong").textContent = (v.them.name || callSign("sea", v.them.sign)) + (st.kind === "computer" ? " (computer)" : ""); five(me, v.me.progress); five(them, v.them.progress);
+      round.textContent = v.title || `Round ${v.round}${v.round_ms_left !== null && !v.winner ? `, ${Math.ceil(v.round_ms_left / 1000)} seconds left` : ""}`; silt.disabled = v.me.shield_used || v.me.answered; silt.textContent = v.me.shield_up ? "Silt is up" : v.me.shield_used ? "Silt used" : "Silt cloud"; flare.classList.toggle("on", v.me.streak >= 2); flare.textContent = v.me.streak >= 2 ? "Flare ready" : "";
       for (const [c, mine] of [[me, true], [them, false]]) { const m = [...v.msgs].reverse().find((x) => !!x.mine === mine); c.querySelector(".say").textContent = m ? MESSAGES[m.code] || "" : ""; }
     },
     roundResult(r) { flash(me, r.me); setTimeout(() => flash(them, r.them), 650); },
@@ -197,4 +203,4 @@ function me(app) {
 function updated(app, quiet) { if (!root) return; look(app); if (S) { for (const [k, n] of Object.entries(stagesOf(app))) S.setZone(k, n, 1); S.setGoal(app.data.class_goal?.stage || 0); } if (!quiet && app.screen === "home") home(app); }
 void pause;
 function host(app, name) { if (name) show(app, name, name === "play" ? null : S?.HOME, { dim: name === "story" ? 0.55 : 0, blur: name === "story" ? 0.35 : 0 }); return { world: "sea", S, root, hud }; }
-export default { host, enter, leave, home, explore, frame, roundDone, placementIntro, placementResults, battleMenu, battleScreen, rewards, goal, me, updated, unlocked };
+export default { host, enter, leave, home, explore, frame, roundDone, placementIntro, placementResults, battleMenu, battleLobby, battleScreen, rewards, goal, me, updated, unlocked };

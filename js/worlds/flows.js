@@ -1,12 +1,12 @@
 // The learning flows, shared by all three worlds: a practice round, the placement check and battles.
 // Each world supplies only the look (a "frame" to put questions in, help notes, effects). The questions,
 // help, marking and ladder are the same everywhere, so no world is easier or harder than another.
-import { ApiError, call } from "../api.js?v=202612252100";
-import { announce, clear, el } from "../dom.js?v=202612252100";
-import { mountWidget } from "../widgets/index.js?v=202612252100";
-import { calculatorTool } from "../calculator.js?v=202612252100";
-import { awardLine } from "../games/panel.js?v=202612252100";
-import { pause, sound } from "./core.js?v=202612252100";
+import { ApiError, call } from "../api.js?v=202612252143";
+import { announce, clear, el } from "../dom.js?v=202612252143";
+import { mountWidget } from "../widgets/index.js?v=202612252143";
+import { calculatorTool } from "../calculator.js?v=202612252143";
+import { awardLine } from "../games/panel.js?v=202612252143";
+import { pause, sound } from "./core.js?v=202612252143";
 
 export function friendlyError(e) {
   if (e instanceof ApiError) {
@@ -22,28 +22,31 @@ function htmlNode(tag, cls, html) { const n = el(tag, { class: cls }); n.innerHT
 
 /**
  * One question inside a world's frame. Returns a promise that settles when the student moves on.
- * opts: { mode: "practice" | "placement" | "battle", last: boolean, onBattle(view) }
+ * opts: { mode: "practice" | "placement" | "battle" | "tie", last: boolean, onBattle(view) }
+ * "tie" is a battle's timed tie breaker: one try, no hints; ms is the time left and send(response) hands it in.
  */
 export function askQuestion(app, frame, q, opts) {
   return new Promise((resolveQ) => {
     const L = frame.labels;
     const started = Date.now();
-    const placement = opts.mode === "placement";
+    const placement = opts.mode === "placement", tie = opts.mode === "tie";
+    let clock = null;
     const prompt = htmlNode("div", "q-prompt", q.prompt);
     const display = q.svg ? el("div", { class: "q-display" }, htmlNode("div", "diagram", q.svg)) : null;
     const area = el("div", { class: "answer-area" });
     const fb = el("div", { class: "q-feedback", "aria-live": "polite" });
-    const checkBtn = el("button", { class: "w-btn primary", type: "button" }, placement ? L.submit : L.check);
+    const checkBtn = el("button", { class: "w-btn primary", type: "button" }, placement ? L.submit : tie ? "Lock it in" : L.check);
     const hintBtn = placement
       ? el("button", { class: "w-btn ghost", type: "button" }, L.notYet)
       : el("button", { class: "w-btn ghost", type: "button" }, L.hint);
+    if (tie) hintBtn.classList.add("hidden");
     const nextBtn = el("button", { class: "w-btn go hidden", type: "button" }, opts.last ? L.finish : L.next);
     const tool = q.calculator ? calculatorTool() : null;
     if (tool) tool.button.classList.add("w-btn", "ghost", "calc-btn");
     const actions = el("div", { class: "q-actions" }, checkBtn, hintBtn, nextBtn, tool ? tool.button : null);
     const panel = el("div", { class: "q-panel" },
       frame.questionHeader ? frame.questionHeader(q) : el("div", { class: "q-skill" }, q.skill_title),
-      prompt, display, area, actions, tool ? tool.panel : null, fb);
+      tie ? (clock = el("p", { class: "q-clock", role: "timer" })) : null, prompt, display, area, actions, tool ? tool.panel : null, fb);
     frame.setQuestion(panel);
     let busy = false, finished = false;
     const widget = mountWidget(area, q.widget, { onEnter: () => check() });
@@ -89,6 +92,7 @@ export function askQuestion(app, frame, q, opts) {
       busy = true; checkBtn.disabled = true;
       try {
         if (placement) return await placementSend(false, resp);
+        if (tie) return await tieSend(resp);
         const r = await call("practice", { action: "answer", instance_id: q.instance_id, response: resp, time_ms: Date.now() - started });
         if (r.unreadable) { clear(fb).append(frame.help("info", el("div", { class: "help-body" }, r.message))); return; }
         if (r.battle) opts.onBattle?.(r.battle);
@@ -101,6 +105,30 @@ export function askQuestion(app, frame, q, opts) {
         if (e.code === "already_done") { done(); return; }
         clear(fb).append(frame.help("info", el("div", { class: "help-body" }, friendlyError(e))));
       } finally { busy = false; checkBtn.disabled = false; }
+    }
+
+    async function tieSend(resp) {
+      try {
+        const r = await opts.send(resp);
+        if (r.unreadable) { clear(fb).append(frame.help("info", el("div", { class: "help-body" }, r.message))); return; }
+        clearInterval(tick); clock.textContent = "";
+        show({ message: r.correct ? "Right!" : resp === null ? "Time's up." : "Not this time.", explain: r.correct ? null : r.explain }, r.correct ? "good" : "info");
+        if (r.correct) frame.effect("correct");
+        done(); result = r;
+      } catch (e) {
+        if (e.code === "signed_out") return;
+        clear(fb).append(frame.help("info", el("div", { class: "help-body" }, friendlyError(e))));
+        if (e.code === "already_done") { clearInterval(tick); done(); }
+      } finally { busy = false; checkBtn.disabled = false; }
+    }
+    let result, tick;
+    if (tie) {
+      const run = () => {
+        if (!frame.alive()) return clearInterval(tick);
+        const left = Math.max(0, Math.ceil((opts.ms - (Date.now() - started)) / 1000)); if (!finished) { clock.textContent = `${left} seconds left`; clock.classList.toggle("low", left <= 15); }
+        if (left <= 0 && !busy && !finished) { busy = true; checkBtn.disabled = true; tieSend(null); }
+      };
+      tick = setInterval(run, 250); run();
     }
 
     async function placementSend(skip, resp) {
@@ -134,7 +162,7 @@ export function askQuestion(app, frame, q, opts) {
         if (e.code !== "signed_out") clear(fb).append(frame.help("info", el("div", { class: "help-body" }, friendlyError(e))));
       } finally { busy = false; hintBtn.disabled = false; }
     });
-    nextBtn.addEventListener("click", () => resolveQ());
+    nextBtn.addEventListener("click", () => resolveQ(result));
   });
 }
 
