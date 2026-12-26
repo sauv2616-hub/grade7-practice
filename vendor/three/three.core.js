@@ -22261,7 +22261,7 @@ class Material extends EventDispatcher {
  * A material for rendering instances of {@link Sprite}.
  *
  * ```js
- * const map = new THREE.TextureLoader().load( 'textures/sprite.png?v=202612252100' );
+ * const map = new THREE.TextureLoader().load( 'textures/sprite.png?v=202612252143' );
  * const material = new THREE.SpriteMaterial( { map: map, color: 0xffffff } );
  *
  * const sprite = new THREE.Sprite( material );
@@ -22422,7 +22422,7 @@ const _uvC$1 = /*@__PURE__*/ new Vector2();
  * have no effect.
  *
  * ```js
- * const map = new THREE.TextureLoader().load( 'sprite.png?v=202612252100' );
+ * const map = new THREE.TextureLoader().load( 'sprite.png?v=202612252143' );
  * const material = new THREE.SpriteMaterial( { map: map } );
  *
  * const sprite = new THREE.Sprite( material );
@@ -25056,7 +25056,7 @@ const _offsetMatrix = /*@__PURE__*/ new Matrix4();
 const _identityMatrix = /*@__PURE__*/ new Matrix4();
 
 /**
- * Class for representing the armatures in `three.js?v=202612252100`. The skeleton
+ * Class for representing the armatures in `three.js?v=202612252143`. The skeleton
  * is defined by a hierarchy of bones.
  *
  * ```js
@@ -29825,7 +29825,7 @@ class CompressedCubeTexture extends CompressedTexture {
  * loader.setPath( 'textures/cube/pisa/' );
  *
  * const textureCube = loader.load( [
- * 	'px.png?v=202612252100', 'nx.png?v=202612252100', 'py.png?v=202612252100', 'ny.png?v=202612252100', 'pz.png?v=202612252100', 'nz.png?v=202612252100'
+ * 	'px.png?v=202612252143', 'nx.png?v=202612252143', 'py.png?v=202612252143', 'ny.png?v=202612252143', 'pz.png?v=202612252143', 'nz.png?v=202612252143'
  * ] );
  *
  * const material = new THREE.MeshBasicMaterial( { color: 0xffffff, envMap: textureCube } );
@@ -45246,7 +45246,7 @@ class LoadingManager {
 		 * .ZIP files, drag-and-drop APIs, and Data URIs.
 		 *
 		 * ```js
-		 * const blobs = {'fish.gltf': blob1, 'diffuse.png?v=202612252100': blob2, 'normal.png?v=202612252100': blob3};
+		 * const blobs = {'fish.gltf': blob1, 'diffuse.png?v=202612252143': blob2, 'normal.png?v=202612252143': blob3};
 		 *
 		 * const manager = new THREE.LoadingManager();
 		 *
@@ -45254,7 +45254,7 @@ class LoadingManager {
 		 * const objectURLs = [];
 		 * manager.setURLModifier( ( url ) => {
 		 *
-		 * 	// resources of the glTF asset are requested relative to it, e.g. './diffuse.png?v=202612252100'
+		 * 	// resources of the glTF asset are requested relative to it, e.g. './diffuse.png?v=202612252143'
 		 * 	const blob = blobs[ url.replace( /^\.\//, '' ) ];
 		 * 	if ( blob === undefined ) return url;
 		 *
@@ -46041,7 +46041,7 @@ class FileLoader extends Loader {
  *
  * ```js
  * const loader = new THREE.AnimationLoader();
- * const animations = await loader.loadAsync( 'animations/animation.js?v=202612252100' );
+ * const animations = await loader.loadAsync( 'animations/animation.js?v=202612252143' );
  * ```
  *
  * @augments Loader
@@ -46286,7 +46286,7 @@ const _loading = new WeakMap();
  *
  * ```js
  * const loader = new THREE.ImageLoader();
- * const image = await loader.loadAsync( 'image.png?v=202612252100' );
+ * const image = await loader.loadAsync( 'image.png?v=202612252143' );
  * ```
  * Please note that `ImageLoader` has dropped support for progress
  * events in `r84`. For an `ImageLoader` that supports progress events, see
@@ -46461,7 +46461,7 @@ class ImageLoader extends Loader {
  * ```js
  * const loader = new THREE.CubeTextureLoader().setPath( 'textures/cubeMaps/' );
  * const cubeTexture = await loader.loadAsync( [
- * 	'px.png?v=202612252100', 'nx.png?v=202612252100', 'py.png?v=202612252100', 'ny.png?v=202612252100', 'pz.png?v=202612252100', 'nz.png?v=202612252100'
+ * 	'px.png?v=202612252143', 'nx.png?v=202612252143', 'py.png?v=202612252143', 'ny.png?v=202612252143', 'pz.png?v=202612252143', 'nz.png?v=202612252143'
  * ] );
  * scene.background = cubeTexture;
  * ```
@@ -46725,7 +46725,7 @@ class DataTextureLoader extends Loader {
  *
  * ```js
  * const loader = new THREE.TextureLoader();
- * const texture = await loader.loadAsync( 'textures/land_ocean_ice_cloud_2048.jpg?v=202612252100' );
+ * const texture = await loader.loadAsync( 'textures/land_ocean_ice_cloud_2048.jpg?v=202612252143' );
  * texture.colorSpace = THREE.SRGBColorSpace;
  *
  * const material = new THREE.MeshBasicMaterial( { map:texture } );
@@ -48611,7 +48611,7 @@ class DirectionalLightShadow extends LightShadow {
  * all light rays coming from it are parallel.
  *
  * A common point of confusion for directional lights is that setting the
- * rotation has no effect. This is because three.js?v=202612252100's DirectionalLight is the
+ * rotation has no effect. This is because three.js?v=202612252143's DirectionalLight is the
  * equivalent to what is often called a 'Target Direct Light' in other
  * applications.
  *
@@ -51205,7 +51205,7 @@ const _errorMap = new WeakMap();
  * ```js
  * const loader = new THREE.ImageBitmapLoader();
  * loader.setOptions( { imageOrientation: 'flipY', premultiplyAlpha: 'none' } ); // set options if needed
- * const imageBitmap = await loader.loadAsync( 'image.png?v=202612252100' );
+ * const imageBitmap = await loader.loadAsync( 'image.png?v=202612252143' );
  *
  * const texture = new THREE.Texture( imageBitmap );
  * texture.needsUpdate = true;
@@ -60865,7 +60865,7 @@ class ShapePath {
 		// the polygon, casts a horizontal ray at the center's y and picks the
 		// midpoint between the first two sorted intercepts.
 		//
-		// Port of paper.js?v=202612252100' Path#getInteriorPoint()
+		// Port of paper.js?v=202612252143' Path#getInteriorPoint()
 		// https://github.com/paperjs/paper.js/blob/develop/src/path/PathItem.Boolean.js
 		function getInteriorPoint( polygon, boundingBox ) {
 
@@ -60955,7 +60955,7 @@ class ShapePath {
 
 		// Sort by area descending. This guarantees that any subpath that could
 		// contain `entries[i]` is located at a smaller index and has already
-		// been processed when it's entries[i]'s turn. Port of paper.js?v=202612252100'
+		// been processed when it's entries[i]'s turn. Port of paper.js?v=202612252143'
 		// reorientPaths() algorithm.
 		entries.sort( ( a, b ) => b.absArea - a.absArea );
 
