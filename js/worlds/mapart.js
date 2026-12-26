@@ -1,7 +1,7 @@
 // The Forgotten Realm: a hand-drawn fantasy map, generated the same way every time (fixed seeds) in one consistent
 // pen-and-ink style: individual peaks with hatched shadows, forests of single trees, winding rivers, dotted roads,
 // a castle, a tower, an abbey, a harbour, villages, a compass rose and a decorated border. Our own world and names.
-import { seeded } from "./core.js?v=202612252143";
+import { seeded } from "./core.js?v=202612252156";
 
 export const W = 1600, H = 1000;
 const INK = "#3b2816", RED = "#8e2f1f", RIVER = "#3d6478", FOREST = "#66753c", GOLD = "#b8892f";

@@ -1,11 +1,11 @@
 // Deep Sea: the student pilots a research sub over an unmapped trench. Subjects are expeditions, strands are places on
 // the trench walls, skills are the living things there. A place goes from bare rock to full reef as its skills grow.
 // Questions are read off a solid chart sheet in the sub's instrument frame while the sea goes dim and quiet behind it.
-import { duelNote, hasNews, lobbyBody } from "./duel.js?v=202612252143";
-import { clear, el } from "../dom.js?v=202612252143";
-import { homeStory } from "../games/panel.js?v=202612252143";
-import { outfit } from "../games/story.js?v=202612252143";
-import { callSign, CATEGORY_OF, groupByStrand, groupStage, likelyNext, loadCss, MESSAGES, pause, reduceMotion, REWARDS, sound, stageOf, strandKey, worn } from "./core.js?v=202612252143";
+import { duelNote, hasNews, lobbyBody } from "./duel.js?v=202612252156";
+import { clear, el } from "../dom.js?v=202612252156";
+import { homeStory } from "../games/panel.js?v=202612252156";
+import { outfit } from "../games/story.js?v=202612252156";
+import { callSign, CATEGORY_OF, groupByStrand, groupStage, likelyNext, loadCss, MESSAGES, pause, reduceMotion, REWARDS, sound, stageOf, strandKey, worn } from "./core.js?v=202612252156";
 
 const PLACES = {
   B: { name: "Number Shelf", about: "Integers, fractions and percents" }, C: { name: "Pattern Gardens", about: "Patterns, algebra and coding" }, D: { name: "Data Hollow", about: "Graphs, averages and chance" },
@@ -29,7 +29,7 @@ async function enter(app, host) {
   const bar = el("i"), load = el("div", { class: "sea-load", role: "status" }, el("strong", {}, "Deep Sea"), el("span", {}, "Flooding the ballast tanks"), el("div", { class: "bar" }, bar));
   host.append(root); await loadCss("sea"); root.append(load);
   try {
-    const { buildSea } = await import("./sea/scene.js?v=202612252143");
+    const { buildSea } = await import("./sea/scene.js?v=202612252156");
     S = await buildSea(root, { stages: stagesOf(app), onProgress: (f) => (bar.style.width = `${Math.round(f * 100)}%`) });
   } catch (e) { console.error(e); S = null; }
   root.classList.toggle("no3d", !S); root.append(tags, hud); look(app); S?.setGoal(app.data.class_goal?.stage || 0); sound.ambience("sea"); load.remove();
@@ -144,12 +144,12 @@ const DUEL = { pos: [1.6, 1.4, 12.5], at: [2.2, -1.6, -4], fov: 46 };
 function battleMenu(app) {
   const on = app.data.battles?.classmates; show(app, "card", S && DUEL, { dim: 0.2 }); S?.showOther(true, 1);
   add(hud, el("section", { class: "sea-card wide low" }, homeBtn(app), el("h1", {}, "Two subs, one trench"), el("p", {}, "Each round, both pilots answer a question picked for them. A right answer on the first try, with no hint, lights one of your beacons. First to light five wins."),
-    el("ul", {}, el("li", {}, "Three in a row charges a flare: your next beacon counts twice."), el("li", {}, "Silt cloud: once per contest, use it before you answer to block the other sub's beacon that round."), el("li", {}, "Battling a classmate? You each answer five in your own time, and most right wins.")),
-    el("div", { class: "row" }, btn("Against the computer", () => app.go("battle", "computer"), "primary"), btn(on ? "Battle a classmate" : "Past battles", () => app.go("battle-lobby"), hasNews(app.data) ? "has-news" : ""))));
+    el("ul", {}, el("li", {}, "Three in a row charges a flare: your next beacon counts twice."), el("li", {}, "Silt cloud: once per contest, use it before you answer to block the other sub's beacon that round."), on ? el("li", {}, "Live battle: you and a classmate play at the same moment. You both need to press the button.") : null, on ? el("li", {}, "Pick a classmate: type their student number. You each answer five in your own time.") : null),
+    el("div", { class: "row" }, btn("Against the computer", () => app.go("battle", "computer"), "primary"), on ? btn("Live battle", () => app.go("battle", "classmate")) : null, btn(on ? "Pick a classmate" : "Past battles", () => app.go("battle-lobby"), hasNews(app.data) ? "has-news" : ""))));
 }
 function battleLobby(app) {
   show(app, "card", S && DUEL, { dim: 0.3 }); S?.showOther(true, 1);
-  add(hud, el("section", { class: "sea-card wide low lobby" }, btn("Back", () => app.go("battle-menu"), "ghost small back"), el("h1", {}, app.data.battles?.classmates ? "Battle a classmate" : "Past battles"), lobbyBody(app, btn)));
+  add(hud, el("section", { class: "sea-card wide low lobby" }, btn("Back", () => app.go("battle-menu"), "ghost small back"), el("h1", {}, app.data.battles?.classmates ? "Pick a classmate" : "Past battles"), lobbyBody(app, btn)));
 }
 function battleScreen(app, turns) {
   const id = app.screenId; let onLeave = () => {}, onShield = () => {}, onMsg = () => {}; show(app, "duel", S && DUEL, { dim: 0.25 }); if (turns) hud.classList.add("turns"); S?.showOther(true, 1); const V = S?.pos.constructor;
@@ -163,7 +163,7 @@ function battleScreen(app, turns) {
     setQuestion(p) { q.status.textContent = ""; clear(q.host).append(p); }, questionHeader: (x) => el("div", { class: "q-skill" }, x.skill_title), help: helpBox, effect() {}, setProgress() {}, status(t) { q.status.textContent = t || ""; },
     put(n) { q.status.textContent = ""; clear(q.host).append(n); }, onLeave(f) { onLeave = f; }, onShield(f) { onShield = f; }, onMessage(f) { onMsg = f; },
     notice(t, fatal) { q.status.textContent = t; if (fatal) q.host.append(btn("Back to contests", () => app.go("battle-menu"))); },
-    searching(on) { clear(q.host); if (on) q.host.append(el("p", {}, "Listening for a classmate's sub. They need to choose “Find a classmate” too.")); them.classList.toggle("away", on); }, waiting(on) { wait.classList.toggle("hidden", !on); },
+    searching(on) { clear(q.host); if (on) q.host.append(el("p", {}, "Listening for a classmate's sub. They need to press “Live battle” too.")); them.classList.toggle("away", on); }, waiting(on) { wait.classList.toggle("hidden", !on); },
     render(st) {
       const v = st.view; if (!v) return; me.querySelector("strong").textContent = v.me.name || callSign("sea", v.me.sign); them.querySelector("strong").textContent = (v.them.name || callSign("sea", v.them.sign)) + (st.kind === "computer" ? " (computer)" : ""); five(me, v.me.progress); five(them, v.them.progress);
       round.textContent = v.title || `Round ${v.round}${v.round_ms_left !== null && !v.winner ? `, ${Math.ceil(v.round_ms_left / 1000)} seconds left` : ""}`; silt.disabled = v.me.shield_used || v.me.answered; silt.textContent = v.me.shield_up ? "Silt is up" : v.me.shield_used ? "Silt used" : "Silt cloud"; flare.classList.toggle("on", v.me.streak >= 2); flare.textContent = v.me.streak >= 2 ? "Flare ready" : "";
