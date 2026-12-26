@@ -1,7 +1,7 @@
 // Outer Space: the place itself. Home is a ship drifting past a vast ringed giant with the class station in orbit. Each subject
 // is a star system; each strand is a planet whose night side fills with city lights as its skills grow.
-import { aftermath } from "../../games/after.js?v=202612252100";
-import { createLoader, createStage, motes, patch, rng, setAir, T } from "../../engine/stage.js?v=202612252100";
+import { aftermath } from "../../games/after.js?v=202612252143";
+import { createLoader, createStage, motes, patch, rng, setAir, T } from "../../engine/stage.js?v=202612252143";
 
 const NOISE = `
 float h31(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
@@ -77,7 +77,7 @@ export async function buildSpace(host, { version = "", onProgress, stages = {}, 
   const st = createStage(host, { fov: 42, near: 0.3, far: 9000, sway: 0.1, lean: 0.55, onTier }); if (!st) return null; const { scene, renderer } = st, load = createLoader("assets/space/", version); load.progress(onProgress || (() => {}));
   setAir({ up: "#000", mid: "#000", down: "#000", glow: "#000", sun: [0, 1, 0], density: 0, maxFog: 0 }); scene.fog = null; const V = (...a) => new T.Vector3(...a);
   const sky = galaxy(renderer); scene.background = sky.texture; scene.backgroundRotation.set(0.25, 2.2, 0.1); scene.backgroundIntensity = 1.35; const field = stars(9000); scene.add(field); const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromCubemap(sky.texture).texture; scene.environmentIntensity = 4; pm.dispose();
-  const [shipM, baseM] = await Promise.all([load.glb("ship.glb?v=202612252100"), load.glb("station.glb?v=202612252100")]);
+  const [shipM, baseM] = await Promise.all([load.glb("ship.glb?v=202612252143"), load.glb("station.glb?v=202612252143")]);
   // home light: a warm sun off to the right, a cold bounce from the giant
   const sunDir = V(0.86, 0.3, -0.42).normalize(), key = new T.DirectionalLight("#ffe2bd", 5.2); key.position.copy(sunDir).multiplyScalar(60); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 10, far: 120 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; scene.add(key, key.target); const fill = new T.DirectionalLight("#b9c6ff", 1.9); fill.position.set(-26, 22, 40); scene.add(fill);
   const far = sunBall(60, "#ffb066", "#fff2d8"); far.position.copy(sunDir).multiplyScalar(3600); scene.add(far);
