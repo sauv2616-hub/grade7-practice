@@ -1,25 +1,26 @@
 // The behaviour every 3D world shares: loading, the opening shot, moving between places, the question screen, contests,
-// rewards, class goal and settings. It owns no look at all: each world passes its own words, camera views, scene and hooks, and
+// class goal and settings. It owns no look at all: each world passes its own words, camera views, scene and hooks, and
 // styles everything in its own stylesheet, so no two worlds share a layout.
-import { duelNote, hasNews, lobbyBody } from "../worlds/duel.js?v=202612252156";
-import { clear, el } from "../dom.js?v=202612252156";
-import { homeStory } from "../games/panel.js?v=202612252156";
-import { outfit } from "../games/story.js?v=202612252156";
-import { callSign, CATEGORY_OF, groupByStrand, groupStage, likelyNext, loadCss, MESSAGES, reduceMotion, REWARDS, sound, stageOf, strandKey, worn } from "../worlds/core.js?v=202612252156";
+import { duelNote, hasNews, lobbyBody } from "../worlds/duel.js?v=202612252317";
+import { clear, el } from "../dom.js?v=202612252317";
+import { homeStory } from "../games/panel.js?v=202612252317";
+import { outfit, STORY } from "../games/story.js?v=202612252317";
+import { callSign, groupByStrand, groupStage, likelyNext, loadCss, MESSAGES, reduceMotion, sound, stageOf, strandKey } from "../worlds/core.js?v=202612252317";
 
 const add = (p, ...k) => { p.append(...k.flat(3).filter((x) => x !== null && x !== undefined && x !== false)); return p; };
 
 /** spec: see any world file for a full example. X (passed to hooks) holds S, hud, tags, btn, tag, add, go helpers. */
 export function makeWorld(spec) {
-  const { key, W, places, growth } = spec; let last = "", opened = false, zoneNow = null, cos0 = null;
-  const X = { S: null, root: null, hud: null, tags: null, add, el, sound, stageOf, groupStage, worn: (c, cat) => worn(key, c, cat) };
+  const { key, W, places, growth } = spec; let last = "", opened = false, zoneNow = null;
+  const X = { S: null, root: null, hud: null, tags: null, add, el, sound, stageOf, groupStage };
   const btn = X.btn = (text, on, cls = "") => el("button", { class: `w-btn ${cls}`, type: "button", onclick: () => { sound.play(spec.sounds.press); on(); } }, text);
   const listOf = X.listOf = (app, k) => groupByStrand(app.data.skills).get(k) || [];
   const stagesOf = (app) => Object.fromEntries([...groupByStrand(app.data.skills)].map(([k, l]) => [k, groupStage(l)]));
   const mark = X.mark = (n) => spec.mark(n), views = () => spec.views(X.S);
   const homeBtn = X.homeBtn = (app) => btn(W.home, () => app.go("home"), "ghost small back");
   const dive = X.dive = (app, opts, meta = {}) => app.go("practice", { opts, meta });
-  const look = (app, cos) => { if (X.S) spec.wear(X.S, { a: worn(key, cos || app.data.cosmetics, "a"), b: worn(key, cos || app.data.cosmetics, "b"), c: worn(key, cos || app.data.cosmetics, "c"), look: app.data.rewards?.look || 0 }); };
+  /** Shows what the student has bought and put on, where the world's home scene can show it. */
+  const look = (app) => { if (X.S) spec.wear(X.S, outfit(key, app.data.story?.wearing)); };
 
   async function enter(app, host) {
     document.body.className = spec.body; clear(host);
@@ -51,7 +52,7 @@ export function makeWorld(spec) {
     const d = app.data; show(app, "home", views().home); const next = likelyNext(d.skills), lit = Math.round((d.goal ?? 0) * 10);
     for (const s of ["math", "language"]) if (d.skills.some((k) => k.subject === s)) tag(X.S?.spots[s], el("button", { class: `wx-beacon ${s}`, type: "button", onclick: () => { sound.play(spec.sounds.move); app.go("explore", s); } }, el("i", { class: "wx-dot", "aria-hidden": "true" }), el("strong", {}, W[s]), el("span", {}, W.choose)), spec.pin?.[s] || { clamp: [90, 16, 190, 16] });
     if (X.S) tag(X.S.spots.goal, el("button", { class: "wx-beacon quiet", type: "button", onclick: () => app.go("goal") }, el("i", { class: "wx-dot", "aria-hidden": "true" }), el("strong", {}, W.goalName)), spec.pin?.goal || { clamp: [80, 16, 260, 16] });
-    add(X.hud, el("nav", { class: "wx-nav", "aria-label": "Places" }, btn(W.contests, () => app.go("battle-menu"), hasNews(d) ? "has-news" : ""), btn(W.refit, () => app.go("rewards")), X.S ? null : btn(W.goalName, () => app.go("goal")), btn(W.cabin, () => app.go("me"))),
+    add(X.hud, el("nav", { class: "wx-nav", "aria-label": "Places" }, btn(W.contests, () => app.go("battle-menu"), hasNews(d) ? "has-news" : ""), btn(STORY[key].shop, () => app.go("shop")), X.S ? null : btn(W.goalName, () => app.go("goal")), btn(W.cabin, () => app.go("me"))),
       el("section", { class: "wx-main" }, el("div", { class: "wx-next" }, el("h1", {}, next ? places[strandKey(next)]?.name || W.anywhere : W.anywhere), el("p", {}, next ? `${W.nextUp} ${next.title}` : W.pick),
         el("div", { class: "wx-week", role: "img", "aria-label": d.goal >= 1 ? "This week's goal is reached" : "Progress toward this week's goal" }, ...Array.from({ length: 10 }, (_, i) => el("i", { class: i < lit ? "lit" : "" })))), next ? btn(W.go, () => dive(app, { mode: "keep" }), "primary wx-go") : null));
     const a = d.arena;
@@ -147,23 +148,7 @@ export function makeWorld(spec) {
     };
   }
 
-  // ---------------------------------------------------------------- rewards, class goal, settings
-  const glyph = X.glyph = (g) => (g ? el("span", { class: "wx-glyph", html: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${spec.glyphs[g]}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>` }) : null);
-  function rewards(app) {
-    const rw = app.data.rewards || { unlocked: 0, toward: 0, look: 0 }, R = REWARDS[key]; let cos = structuredClone(app.data.cosmetics || {}); cos[key] ||= {};
-    show(app, "refit", views().refit, { shift: spec.shift?.refit || [0, 0] }); const badge = el("div", { class: "wx-badge" }), draw = () => { look(app, cos); clear(badge); const e = glyph(worn(key, cos, "c").glyph); if (e) badge.append(e); }; if (X.S) tag(X.S.spots.badge, badge, {}); else X.hud.append(badge);
-    const panel = el("section", { class: "wx-panel refit" }, el("div", { class: "wx-head" }, homeBtn(app), el("h1", {}, R.looks[rw.look] || R.looks[0]), el("p", {}, W.refitText)), rw.unlocked < 12 ? el("div", { class: "wx-gauge", role: "img", "aria-label": "Progress toward the next reward" }, el("i", { style: `width:${Math.max(3, Math.round(rw.toward * 100))}%` })) : null);
-    for (const c of ["a", "b", "c"]) {
-      const row = el("div", { class: "wx-parts", role: "radiogroup", "aria-label": R.cats[c] });
-      for (const k of [0, ...Array.from({ length: 12 }, (_, i) => i + 1).filter((n) => CATEGORY_OF(n) === c)]) {
-        const it = k ? R.items[k] : R.base[c], locked = k > rw.unlocked, b = el("button", { class: "wx-part", type: "button", role: "radio", disabled: locked, "aria-checked": String((cos[key][c] ?? 0) === k), "aria-label": locked ? "Not found yet" : it.name }, el("i", { style: it.color && !locked ? `background:${it.color}` : "" }, !locked && it.glyph ? glyph(it.glyph) : null), el("span", {}, locked ? "Not yet" : it.name));
-        b.addEventListener("click", async () => { cos[key][c] = k; row.querySelectorAll(".wx-part").forEach((x) => x.setAttribute("aria-checked", String(x === b))); sound.play(spec.sounds.press); draw(); try { cos = structuredClone(await app.saveCosmetics(cos)); cos[key] ||= {}; } catch { /* stays for this visit */ } }); row.append(b);
-      }
-      add(panel, el("h2", {}, R.cats[c]), row);
-    }
-    X.hud.append(panel); draw(); cos0 = cos;
-  }
-  function unlocked(app, n) { const it = REWARDS[key].items[n]; if (!it || !X.root) return; sound.play("unlock"); const t = el("aside", { class: "wx-note toast", role: "status" }, el("strong", {}, W.newPart), el("p", {}, it.name), el("div", { class: "row" }, btn("See it", () => { t.remove(); app.go("rewards"); }, "small"), btn("Later", () => t.remove(), "ghost small"))); X.root.append(t); setTimeout(() => t.remove(), 12000); }
+  // ---------------------------------------------------------------- class goal, settings
   function goal(app) {
     const g = app.data.class_goal || { stage: 0, fraction: 0, stages: 8 }, part = g.fraction * g.stages, w = g.complete ? 1 : part - Math.floor(part); show(app, "goal", views().goal, { ms: 3200 }); X.S?.setGoal(g.stage);
     add(X.hud, el("section", { class: "wx-main" }, el("div", { class: "wx-next" }, el("h1", {}, g.complete ? W.goalDone : W.goalTitle), el("p", {}, g.complete ? "Your class built all of it together." : W.goalText), g.complete ? null : el("div", { class: "wx-gauge", role: "img", "aria-label": "Progress on the next part" }, el("i", { style: `width:${Math.max(3, Math.round(w * 100))}%` }))), btn(W.home, () => app.go("home"), "ghost")));
@@ -176,6 +161,6 @@ export function makeWorld(spec) {
   function updated(app, quiet) { if (!X.root) return; look(app); if (X.S) { for (const [k, n] of Object.entries(stagesOf(app))) X.S.setZone(k, n, 1); X.S.setGoal(app.data.class_goal?.stage || 0); } if (!quiet && app.screen === "home") home(app); }
   /** A clear stage for the story: everything of the home screen put away, the world still there behind. */
   function host(app, name) { if (name) show(app, name, name === "play" ? null : views().home, { dim: name === "story" ? 0.55 : 0, blur: name === "story" ? 0.35 : 0 }); return { world: key, S: X.S, root: X.root, hud: X.hud }; }
-  void zoneNow; void cos0;
-  return { enter, leave, home, explore, frame, roundDone, placementIntro, placementResults, battleMenu, battleLobby, battleScreen, rewards, goal, me, updated, unlocked, host };
+  void zoneNow;
+  return { enter, leave, home, explore, frame, roundDone, placementIntro, placementResults, battleMenu, battleLobby, battleScreen, goal, me, updated, host };
 }
