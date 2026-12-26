@@ -1,13 +1,13 @@
 // The Forester's Field Guide: subjects are expeditions, strands are habitats along the stream, skills are specimens that go from
 // pencil to ink to paint. When a whole habitat is painted, its creature steps off the page and lives in the forest.
-import { makeWorld } from "../engine/shell.js?v=202612252143";
-import { groupStage, likelyNext, stageOf, strandKey } from "./core.js?v=202612252143";
-import { el } from "../dom.js?v=202612252143";
+import { makeWorld } from "../engine/shell.js?v=202612252156";
+import { groupStage, likelyNext, stageOf, strandKey } from "./core.js?v=202612252156";
+import { el } from "../dom.js?v=202612252156";
 
 const LEAD = { B: "mushroom", C: "fern", D: "butterfly", E: "snail", F: "acorn", LB2: "feather", LB3: "dragonfly" }, ALL = ["mushroom", "pinecone", "beetle", "leaf", "moth", "flower", "acorn", "fern", "butterfly", "feather", "dragonfly", "snail"];
 const NAME = { mushroom: "Fly agaric", pinecone: "Pine cone", beetle: "Ground beetle", leaf: "Oak leaf", moth: "Luna moth", flower: "Wild poppy", acorn: "Red oak acorn", fern: "Lady fern", butterfly: "Blue swallowtail", feather: "Blue jay feather", dragonfly: "Green darner", snail: "Grove snail" };
 const picFor = (k, i) => ALL[(ALL.indexOf(LEAD[k]) + i * 5) % ALL.length];
-const drawing = (p, n) => el("span", { class: `fo-pic p${n}`, "aria-hidden": "true" }, el("img", { src: `art/forest/${p}-${n ? "ink" : "pencil"}.webp?v=202612252143`, alt: "" }), n >= 2 ? el("img", { class: "wash", src: `art/journal-${p}.jpg?v=202612252143`, alt: "" }) : null);
+const drawing = (p, n) => el("span", { class: `fo-pic p${n}`, "aria-hidden": "true" }, el("img", { src: `art/forest/${p}-${n ? "ink" : "pencil"}.webp?v=202612252156`, alt: "" }), n >= 2 ? el("img", { class: "wash", src: `art/journal-${p}.jpg?v=202612252156`, alt: "" }) : null);
 const LEAF = `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M4 20C4 9 10 4 21 3c0 11-5 17-15 16"/><path class="v" d="M3 21C8 15 12 11 17 7M8 16v-5M11 13V8M10 15h5"/></svg>`;
 const leaf = (cls = "") => el("i", { class: `fo-leaf ${cls}`, html: LEAF });
 const order = {}; // which drawing belongs to which skill: set as the lists are shown
@@ -16,7 +16,7 @@ const home = { pos: [-1.25, 0, 17.4], at: [0.1, 0, -6], fov: 52 }, up = (v, dy, 
 const HOME = up(home, 2.75, 3.1);
 export default makeWorld({
   key: "forest", body: "w-forest", css: "forest", name: "The Forester’s Field Guide", exposure: 0.95, brighter: { zone: 1.25, refit: 1.75, done: 1.5, me: 1.25 },
-  build: async (root, o) => (S0 = await (await import("./forest/scene.js?v=202612252143")).buildForest(root, o)),
+  build: async (root, o) => (S0 = await (await import("./forest/scene.js?v=202612252156")).buildForest(root, o)),
   sounds: { press: "leaf", move: "steps", right: "chirp", done: "dawn", ambience: "forest" },
   dims: { ask: [0.5, 0.35], card: [0.3, 0.2] }, shift: { zone: [0.23, 0], ask: [0, 0], refit: [-0.16, 0] },
   places: {

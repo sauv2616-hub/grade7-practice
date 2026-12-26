@@ -23,7 +23,7 @@ body.picker { margin: 0; background: #06090d; color: #fff; overflow: hidden; }
 .credits-link { color: inherit; display: inline-block; padding: 8px 0; }
 .gate-foot { text-align: center; } .gate-foot a { color: #fff; }
 /* sign in: the same four doorways, waiting in the dark */
-body.gate { min-height: 100vh; margin: 0; background: linear-gradient(rgba(4, 8, 14, .5), rgba(4, 8, 14, .72)), url(../art/picker/gate.webp?v=202612252143) center / cover fixed #0a1016; } body.gate .topbar { background: none; border: 0; box-shadow: none; color: #fff; } body.gate .muted:not(.card *) { color: #e4e9ee; }
+body.gate { min-height: 100vh; margin: 0; background: linear-gradient(rgba(4, 8, 14, .5), rgba(4, 8, 14, .72)), url(../art/picker/gate.webp?v=202612252156) center / cover fixed #0a1016; } body.gate .topbar { background: none; border: 0; box-shadow: none; color: #fff; } body.gate .muted:not(.card *) { color: #e4e9ee; }
 
 /* ---------- question panel structure (all worlds) */
 .q-panel { display: flex; flex-direction: column; gap: 12px; }
@@ -63,7 +63,7 @@ body.gate { min-height: 100vh; margin: 0; background: linear-gradient(rgba(4, 8,
 /* pieces every 3D world shares; each world's own file gives them their look */
 .wx-help { padding: 14px 18px; } .wx-glyph svg { width: 26px; height: 26px; display: block; } .wx-badge { pointer-events: none; } .wx-crew.blocked { opacity: .45; } .wx-crew.away { visibility: hidden; } .wx-say { min-height: 1.5em; }
 /* no 3D on this device: each world falls back to a still of itself */
-.w-sea .no3d { background: linear-gradient(rgba(3, 10, 18, .35), rgba(3, 10, 18, .35)), url(../art/picker/sea.webp?v=202612252143) center / cover !important; } .w-cosmos .no3d { background: url(../art/picker/space.webp?v=202612252143) center / cover !important; } .w-academy .no3d { background: url(../art/picker/wizard.webp?v=202612252143) center / cover !important; } .w-forest .no3d { background: url(../art/picker/forest.webp?v=202612252143) center / cover !important; }
+.w-sea .no3d { background: linear-gradient(rgba(3, 10, 18, .35), rgba(3, 10, 18, .35)), url(../art/picker/sea.webp?v=202612252156) center / cover !important; } .w-cosmos .no3d { background: url(../art/picker/space.webp?v=202612252156) center / cover !important; } .w-academy .no3d { background: url(../art/picker/wizard.webp?v=202612252156) center / cover !important; } .w-forest .no3d { background: url(../art/picker/forest.webp?v=202612252156) center / cover !important; }
 .no3d .wx-tags { align-items: flex-start; } .no3d .wx-tags > * { align-content: start; }
 
 /* ---------- battle requests: the layout is shared, each world's card, fonts and buttons supply the look */

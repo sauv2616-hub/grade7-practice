@@ -1,7 +1,7 @@
 // Algebra tiles. x-tiles are long rectangles, unit tiles are small squares; green is positive, red is negative.
 // Students add tiles, remove a tile by tapping it, and remove zero pairs (+ and − of the same kind).
 // Response: { xPos, xNeg, onePos, oneNeg } for the tiles left on the board.
-import { el, svgEl } from "../dom.js?v=202612252143";
+import { el, svgEl } from "../dom.js?v=202612252156";
 
 export function mount(root, cfg) {
   const st = { xPos: cfg.start?.xPos ?? 0, xNeg: cfg.start?.xNeg ?? 0, onePos: cfg.start?.onePos ?? 0, oneNeg: cfg.start?.oneNeg ?? 0 };

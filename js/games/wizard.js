@@ -1,8 +1,8 @@
 // The Fading Library: six chapters in and around the Wizarding Academy, built from its own hall, towers, books, candles and stone.
-import { airDome, beam, createLoader, motes, patch, rng, T, triNormals, triplanar } from "../engine/stage.js?v=202612252143";
-import { Bolts, halo, rush, Swarm, V } from "./fx.js?v=202612252143";
-import { DODGE } from "./rules.js?v=202612252143";
-import { armGeo, coreMat, damp, DefendView, DodgeView, group, kitsOf, lamp, PuzzleView, scenery, signTex, ss } from "./views.js?v=202612252143";
+import { airDome, beam, createLoader, motes, patch, rng, T, triNormals, triplanar } from "../engine/stage.js?v=202612252156";
+import { Bolts, halo, rush, Swarm, V } from "./fx.js?v=202612252156";
+import { DODGE } from "./rules.js?v=202612252156";
+import { armGeo, coreMat, damp, DefendView, DodgeView, group, kitsOf, lamp, PuzzleView, scenery, signTex, ss } from "./views.js?v=202612252156";
 
 const std = (color, rough = 0.6, metal = 0, o = {}) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o });
 const glow = (color, k = 4) => new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(k) });
@@ -15,7 +15,7 @@ const lancet = (w, h) => { const s = new T.Shape(), r = w / 2, y = h - w * 0.87;
 const archLine = (w, h) => new T.CatmullRomCurve3(lancet(w, h).getPoints(10).slice(1, -1).map((p) => V(p.x, p.y, 0)), false, "catmullrom", 0.05);
 
 export async function load(S) {
-  const g = await createLoader("assets/games/").glb("wizard.glb?v=202612252143"), k = S.kit, bright = (e, o = {}) => (m) => Object.assign(m, { envMapIntensity: e }, o);
+  const g = await createLoader("assets/games/").glb("wizard.glb?v=202612252156"), k = S.kit, bright = (e, o = {}) => (m) => Object.assign(m, { envMapIntensity: e }, o);
   const K = kitsOf(g, { light: lamp("#ffc070", 7), gold: bright(2.4), bronze: bright(2.6), robe: bright(1.3, { side: T.DoubleSide }), cover: bright(1.6), stone: bright(1.4), paper: bright(1.1, { side: T.DoubleSide }), iron: bright(2) });
   const stone = (color, scale = 0.3, o = {}) => triNormals(triplanar(std(color, 0.86, 0), { map: k.stD, normal: k.stN, scale, color: "{ float g=dot(tc,vec3(.333)); diffuseColor.rgb=diffuseColor.rgb/max(tc,vec3(.02))*(.35+g*1.9); }" + (o.color || ""), own: !!o.own, uniforms: o.uniforms || {}, common: o.common || "", light: o.light || "" }, "wz" + (o.key || "") + (o.own ? "o" : "")), 0.6);
   return { ...k, g: K, stone };

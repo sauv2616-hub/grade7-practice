@@ -1,6 +1,6 @@
 // A simple on-screen calculator, shown only on questions where the server says a calculator is needed
 // (π and money-rate questions). Digits, + − × ÷, brackets, π and the decimal point. No eval: a small parser.
-import { el } from "./dom.js?v=202612252143";
+import { el } from "./dom.js?v=202612252156";
 
 const OPS = { "+": 1, "−": 1, "×": 2, "÷": 2 };
 

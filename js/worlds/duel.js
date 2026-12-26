@@ -1,9 +1,9 @@
 // Battle requests, shared by every world: the notice on the home screen, the list of battles, and playing one.
 // Students see student numbers only, never names. Each world supplies the scene, the card and its own buttons.
-import { call } from "../api.js?v=202612252143";
-import { clear, el } from "../dom.js?v=202612252143";
-import { askQuestion, friendlyError } from "./flows.js?v=202612252143";
-import { pause, sound } from "./core.js?v=202612252143";
+import { call } from "../api.js?v=202612252156";
+import { clear, el } from "../dom.js?v=202612252156";
+import { askQuestion, friendlyError } from "./flows.js?v=202612252156";
+import { pause, sound } from "./core.js?v=202612252156";
 
 const who = (n) => `Student ${n}`;
 const secs = (ms) => `${(ms / 1000).toFixed(1)} seconds`;

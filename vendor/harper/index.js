@@ -1,4 +1,4 @@
-import { Dialect, Language, PLazy, SuggestionKind, createBinaryModuleFromUrl, resolveWasmGlueFlavor } from "./BinaryModule-DMhzYB6c.js?v=202612252143";
+import { Dialect, Language, PLazy, SuggestionKind, createBinaryModuleFromUrl, resolveWasmGlueFlavor } from "./BinaryModule-DMhzYB6c.js?v=202612252156";
 // src/LocalLinter.ts
 function toWasmLanguage(language) {
 	switch (language) {

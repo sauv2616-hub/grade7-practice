@@ -1,7 +1,7 @@
 // Effects every story game shares: sparks, soft glows, shockwaves, trails, bolts, speed lines and camera shake.
 // They have no look of their own. Each world picks colours, sizes, shapes and how things fall.
-import { T } from "../engine/stage.js?v=202612252143";
-import { reduceMotion } from "../worlds/core.js?v=202612252143";
+import { T } from "../engine/stage.js?v=202612252156";
+import { reduceMotion } from "../worlds/core.js?v=202612252156";
 
 const C = new T.Color(), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
 export const V = (...q) => new T.Vector3(...q);

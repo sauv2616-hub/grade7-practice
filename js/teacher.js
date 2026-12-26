@@ -1,8 +1,8 @@
 // Teacher screens: sign in / first-time setup, dashboard, students, marking queue, question review, settings and export.
-import { call, currentSession, passwordSignIn, setSignedOutHandler, signOut } from "./api.js?v=202612252143";
-import { clear, el } from "./dom.js?v=202612252143";
-import { drawGraph } from "./shared/charts.js?v=202612252143";
-import { mountWidget } from "./widgets/index.js?v=202612252143";
+import { call, currentSession, passwordSignIn, setSignedOutHandler, signOut } from "./api.js?v=202612252156";
+import { clear, el } from "./dom.js?v=202612252156";
+import { drawGraph } from "./shared/charts.js?v=202612252156";
+import { mountWidget } from "./widgets/index.js?v=202612252156";
 
 const app = document.getElementById("app");
 const topbar = document.getElementById("topbar");
@@ -448,7 +448,7 @@ async function viewSettings(root) {
     }) }, "Make a new teacher code"));
   // Worlds: classmate battles and the shared class goal (students' worlds draw it as a station, an island or an isle).
   const worlds = el("div", { class: "card stack", style: "margin-top:12px" }, el("h2", {}, "Battles and class goals"),
-    el("p", { class: "small muted" }, "Students choose a world (Deep Sea, Outer Space, Wizarding Academy or Forester’s Field Guide); the questions are the same in all four. Battles against the computer are always on. For a classmate battle, a student types another student's number and plays five questions; the other student accepts when they next sign in and plays theirs. Each answers at their own level, a tie is settled by one timed question, and they see student numbers, never names. Battles stay inside a class unless you turn on “Other classes too” for both classes. The class goal fills as anyone in the class finishes questions; students see it as a picture, never as a number."));
+    el("p", { class: "small muted" }, "Students choose a world (Deep Sea, Outer Space, Wizarding Academy or Forester’s Field Guide); the questions are the same in all four. Battles against the computer are always on. Classmate battles come in two kinds. In a live battle, two students in the same class press Live battle at the same time and see only made-up call signs. Or a student types another student's number and plays five questions; the other student accepts when they next sign in and plays theirs. Each answers at their own level, a tie is settled by one timed question, and they see student numbers, never names. “Other classes too” lets students pick someone in another class; it must be on for both classes. Live battles always stay inside a class. The class goal fills as anyone in the class finishes questions; students see it as a picture, never as a number."));
   for (const c of s.classes) {
     const bmsg = el("span", { class: "small muted" });
     const tog = el("input", { type: "checkbox", "aria-label": `${c.code} classmate battles` }); tog.checked = !!c.battles_classmates;

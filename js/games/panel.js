@@ -1,10 +1,10 @@
 // The story's place in each world: the door on the home screen, the story map, the shop, and student 0's test menu.
 // Points, prices, what is open and who is the tester all come from the server; this only shows them.
-import { call } from "../api.js?v=202612252143";
-import { announce, clear, el, html } from "../dom.js?v=202612252143";
-import { sound } from "../worlds/core.js?v=202612252143";
-import { btn, playChapter, skinOf, veil } from "./run.js?v=202612252143";
-import { HUD, outfit, POWERS, STORY } from "./story.js?v=202612252143";
+import { call } from "../api.js?v=202612252156";
+import { announce, clear, el, html } from "../dom.js?v=202612252156";
+import { sound } from "../worlds/core.js?v=202612252156";
+import { btn, playChapter, skinOf, veil } from "./run.js?v=202612252156";
+import { HUD, outfit, POWERS, STORY } from "./story.js?v=202612252156";
 
 const N = 6, act = async (app, body) => (app.data.story = await call("practice", body)), oops = (e) => (e.status && e.status < 500 && e.message !== e.code ? e.message : "That didn't work. Please try again.");
 /** The gauge fills one of the world's own drawings; it never shows a number. */
