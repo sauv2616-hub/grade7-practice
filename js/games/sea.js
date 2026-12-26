@@ -1,8 +1,8 @@
 // The Sleeping Station: six chapters under the sea, built from the same sub, station, rock, reef and water as Deep Sea itself.
-import { airDome, beam, createLoader, fbm3, motes, patch, rng, T, triNormals, triplanar } from "../engine/stage.js?v=202612252100";
-import { Bolts, halo, rush, Swarm, V } from "./fx.js?v=202612252100";
-import { DODGE } from "./rules.js?v=202612252100";
-import { armGeo, coreMat, damp, DefendView, DodgeView, group, kitsOf, lamp, PuzzleView, scenery, signTex, ss } from "./views.js?v=202612252100";
+import { airDome, beam, createLoader, fbm3, motes, patch, rng, T, triNormals, triplanar } from "../engine/stage.js?v=202612252143";
+import { Bolts, halo, rush, Swarm, V } from "./fx.js?v=202612252143";
+import { DODGE } from "./rules.js?v=202612252143";
+import { armGeo, coreMat, damp, DefendView, DodgeView, group, kitsOf, lamp, PuzzleView, scenery, signTex, ss } from "./views.js?v=202612252143";
 
 const std = (color, rough = 0.6, metal = 0.4, o = {}) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o });
 const box = (x, y, z, m, p = [0, 0, 0]) => { const q = new T.Mesh(new T.BoxGeometry(x, y, z), m); q.position.set(...p); q.castShadow = q.receiveShadow = true; return q; };
@@ -10,7 +10,7 @@ const box = (x, y, z, m, p = [0, 0, 0]) => { const q = new T.Mesh(new T.BoxGeome
 const worn = (color, rust = "#4a2814", much = 0.5, o = {}) => patch(std(color, 0.62, 0.45, { envMapIntensity: 1.5, ...o }), { rC: { value: new T.Color(rust) }, rK: { value: much } }, { common_v: "varying vec3 vO;", after_v: "vec4 vo_=vec4(transformed,1.); vO=(modelMatrix*vo_).xyz;", common_f: "varying vec3 vO; uniform vec3 rC; uniform float rK; float wn(vec3 p){ return sin(p.x*3.1+sin(p.y*4.7+p.z)*1.3)*sin(p.y*3.7+sin(p.z*5.3+p.x)*1.4)*sin(p.z*4.1+p.x*1.7+1.); }", color: "float rw=wn(vO*1.1)*.6+wn(vO*3.7)*.3+wn(vO*11.)*.2; float rr=smoothstep(.32-rK*.6,.5-rK*.45,rw); diffuseColor.rgb=mix(diffuseColor.rgb*(.85+.3*rw),rC*(.7+.6*wn(vO*23.)*.5+.3),rr);" }, "seaworn");
 
 export async function load(S) {
-  const g = await createLoader("assets/games/").glb("sea.glb?v=202612252100"), bright = (e) => (m) => { m.envMapIntensity = e; return m; }, k = S.kit;
+  const g = await createLoader("assets/games/").glb("sea.glb?v=202612252143"), bright = (e) => (m) => { m.envMapIntensity = e; return m; }, k = S.kit;
   const K = kitsOf(g, { eye: lamp("#ff3a18", 7), light: lamp("#ffc98a", 5), rust: bright(2.2), rib: bright(2), dark: bright(1.8), steel: bright(2.2), paint: bright(1.4), glass: (m) => Object.assign(m, { transparent: true, opacity: 0.3, roughness: 0.05, envMapIntensity: 5, depthWrite: false }) });
   // boulders and slabs, centred and made one unit across the middle so a hazard is as big as it looks
   const unit = (g0) => { const q = g0.clone(); q.computeBoundingBox(); const c = q.boundingBox.getCenter(V()); q.translate(-c.x, -c.y, -c.z); const p = q.attributes.position; let s = 0; for (let i = 0; i < p.count; i++) s += Math.hypot(p.getX(i), p.getY(i), p.getZ(i)); s = p.count / s; q.scale(s, s, s); return q; };
